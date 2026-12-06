@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#09090b">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="description" content="Aplicativo oficial Forró Explosão TV & Player - Assista aos melhores vídeos e shows de Forró.">
+    
+    <title>Forró Explosão TV / Player</title>
+    
+    <!-- Link para o Manifesto PWA (Necessário para Play Store TWA) -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Ícone de fallback em SVG embutido via Data URI leve -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23ea580c'/%3E%3Cpolygon points='38,28 75,50 38,72' fill='white'/%3E%3C/svg%3E">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fonte Google: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Ícones Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            500: '#f97316',
+                            600: '#ea580c',
+                            700: '#c2410c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Ajustes nativos de aplicativo Android/PWA */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        
+        /* Permitir seleção de texto apenas nos blocos de código */
+        pre, code {
+            user-select: text !important;
+            -webkit-user-select: text !important;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            background-color: #09090b;
+            color: #fafafa;
+            overscroll-behavior-y: contain;
+        }
+
+        /* Safe areas para dispositivos Android com notch/barra de gestos */
+        .safe-top {
+            padding-top: env(safe-area-inset-top, 0px);
+        }
+        .safe-bottom {
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        /* Animação suave de equalizador */
+        @keyframes eq-bar {
+            0%, 100% { height: 25%; }
+            50% { height: 100%; }
+        }
+        .eq-1 { animation: eq-bar 0.8s ease-in-out infinite; }
+        .eq-2 { animation: eq-bar 0.6s ease-in-out infinite 0.2s; }
+        .eq-3 { animation: eq-bar 0.9s ease-in-out infinite 0.4s; }
+
+        /* Scrollbar estilizada para o modal de publicação */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #18181b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #f97316;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen w-screen bg-zinc-950 text-zinc-100 font-sans antialiased">
+
+    <!-- ===================================================================== -->
+    <!-- BARRA SUPERIOR NATIVA (APP BAR - MATERIAL DESIGN 3)                    -->
+    <!-- ===================================================================== -->
+    <header id="appHeader" class="safe-top bg-zinc-900/95 backdrop-blur-md border-b border-zinc-800/80 z-30 shrink-0 transition-all duration-300">
+        <div class="flex items-center justify-between px-3 sm:px-5 h-14 sm:h-16">
+            
+            <!-- Logo e Título do App -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-orange-500 via-red-600 to-amber-600 shadow-lg shadow-orange-600/25 shrink-0">
+                    <i data-lucide="flame" class="w-5 h-5 sm:w-6 sm:h-6 text-white fill-white/20"></i>
+                    <span class="absolute -bottom-0.5 -right-0.5 flex h-2.5 w-2.5">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 border border-zinc-900"></span>
+                    </span>
+                </div>
+                
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="text-sm sm:text-base font-bold tracking-tight text-white truncate">
+                            Forró Explosão TV / Player
+                        </h1>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px] text-zinc-400">
+                        <span id="networkBadge" class="inline-flex items-center gap-1 text-emerald-400 font-medium">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Online
+                        </span>
+                        <span>•</span>
+                        <span class="truncate">Transmissão Oficial</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botões de Ação Rápida -->
+            <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+                <!-- Botão Recarregar -->
+                <button onclick="reloadPlayer()" title="Recarregar Reprodutor" aria-label="Recarregar Reprodutor"
+                    class="p-2.5 rounded-xl text-zinc-300 hover:text-white hover:bg-zinc-800 active:scale-95 transition-all">
+                    <i id="reloadIcon" data-lucide="rotate-cw" class="w-5 h-5"></i>
+                </button>
+
+                <!-- Botão Tela Cheia -->
+                <button onclick="toggleFullscreen()" title="Tela Cheia" aria-label="Tela Cheia"
+                    class="p-2.5 rounded-xl text-zinc-300 hover:text-white hover:bg-zinc-800 active:scale-95 transition-all">
+                    <i id="fullscreenIcon" data-lucide="maximize" class="w-5 h-5"></i>
+                </button>
+
+                <!-- Botão Compartilhar -->
+                <button onclick="shareApp()" title="Compartilhar App" aria-label="Compartilhar App"
+                    class="p-2.5 rounded-xl text-zinc-300 hover:text-white hover:bg-zinc-800 active:scale-95 transition-all">
+                    <i data-lucide="share-2" class="w-5 h-5"></i>
+                </button>
+
+                <!-- Botão Sobre / Instalar / Play Store -->
+                <button onclick="openPublishModal()" title="Instalar & Publicar na Play Store"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-md shadow-orange-600/20 transition-all">
+                    <i data-lucide="smartphone" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">App & Play Store</span>
+                    <span class="sm:hidden">App</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- ÁREA PRINCIPAL DO REPRODUTOR (VIEWPORT FLEXÍVEL E RESPONSIVA)         -->
+    <!-- ===================================================================== -->
+    <main id="playerContainer" class="relative flex-1 w-full h-full bg-black overflow-hidden flex items-center justify-center">
+        
+        <!-- 1. TELA DE CARREGAMENTO (SPLASH / LOADING STATE) -->
+        <div id="loadingOverlay" class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-zinc-950 px-6 text-center transition-opacity duration-500">
+            <div class="relative mb-5">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-orange-600 to-amber-500 flex items-center justify-center shadow-2xl shadow-orange-600/30 animate-pulse">
+                    <i data-lucide="play" class="w-8 h-8 text-white fill-white ml-0.5"></i>
+                </div>
+                <!-- Equalizador animado -->
+                <div class="absolute -bottom-2 -right-2 bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 flex items-end gap-0.5 h-6">
+                    <span class="w-1 bg-orange-500 rounded-full eq-1"></span>
+                    <span class="w-1 bg-amber-400 rounded-full eq-2"></span>
+                    <span class="w-1 bg-red-500 rounded-full eq-3"></span>
+                </div>
+            </div>
+            
+            <h2 class="text-lg sm:text-xl font-bold text-white mb-1">Forró Explosão TV</h2>
+            <p class="text-xs sm:text-sm text-zinc-400 mb-5 max-w-xs">
+                Carregando reprodutor de vídeo e áudio em alta definição...
+            </p>
+            
+            <!-- Barra de progresso indeterminada -->
+            <div class="w-48 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-orange-500 via-amber-400 to-red-500 w-2/3 rounded-full animate-[bounce_1.5s_infinite]"></div>
+            </div>
+        </div>
+
+        <!-- 2. TELA DE ERRO DE CONEXÃO / OFFLINE -->
+        <div id="errorOverlay" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center bg-zinc-950/95 backdrop-blur-md px-6 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-500 mb-4">
+                <i data-lucide="wifi-off" class="w-8 h-8"></i>
+            </div>
+            <h2 class="text-lg sm:text-xl font-bold text-white mb-2">Sem conexão com o servidor</h2>
+            <p class="text-sm text-zinc-400 max-w-md mb-6">
+                Não foi possível conectar ao reprodutor do <strong>Forró Explosão</strong>. Verifique sua conexão Wi-Fi ou dados móveis e tente novamente.
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button onclick="reloadPlayer()" class="flex items-center gap-2 px-5 py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-semibold text-sm shadow-lg shadow-orange-600/25 active:scale-95 transition-all">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    Tentar Novamente
+                </button>
+                <a href="https://forroexplosaooficial.github.io/Reprodutor-de-V-deo/" target="_blank" rel="noopener noreferrer"
+                    class="flex items-center gap-2 px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium text-sm active:scale-95 transition-all">
+                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                    Abrir Direto
+                </a>
+            </div>
+        </div>
+
+        <!-- 3. IFRAME DO REPRODUTOR OFICIAL -->
+        <!-- Permissões completas para autoplay, fullscreen, picture-in-picture e wake-lock -->
+        <iframe 
+            id="videoPlayerFrame"
+            src="https://forroexplosaooficial.github.io/Reprodutor-de-V-deo/"
+            title="Reprodutor de Vídeo Forró Explosão"
+            class="w-full h-full border-0 bg-black"
+            allow="autoplay; fullscreen; picture-in-picture; encrypted-media; accelerometer; gyroscope; clipboard-write; web-share"
+            allowfullscreen
+            webkitallowfullscreen
+            mozallowfullscreen
+            loading="eager">
+        </iframe>
+
+        <!-- Botão Flutuante para Sair da Tela Cheia (aparece apenas quando em fullscreen) -->
+        <button id="exitFullscreenFab" onclick="toggleFullscreen()" 
+            class="hidden fixed top-4 right-4 z-40 items-center gap-2 px-3.5 py-2 rounded-full bg-zinc-900/80 hover:bg-zinc-800 text-white text-xs font-medium backdrop-blur-md border border-zinc-700/70 shadow-xl transition-all">
+            <i data-lucide="minimize" class="w-4 h-4 text-orange-400"></i>
+            <span>Sair da Tela Cheia</span>
+        </button>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- BARRA INFERIOR COMPACTA (STATUS & INSTALAÇÃO PWA)                     -->
+    <!-- ===================================================================== -->
+    <footer id="appFooter" class="safe-bottom bg-zinc-900 border-t border-zinc-800/80 px-3 sm:px-5 py-2 shrink-0 z-30">
+        <div class="flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 text-zinc-400 truncate">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 font-medium">
+                    <i data-lucide="tv" class="w-3.5 h-3.5 text-orange-500"></i>
+                    HD Player
+                </span>
+                <span class="truncate hidden sm:inline">Gire o celular para assistir em modo paisagem</span>
+                <span class="truncate sm:hidden">Toque em Tela Cheia para expandir</span>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- Botão nativo de instalação PWA (exibido automaticamente quando suportado) -->
+                <button id="installPwaBtn" onclick="triggerPwaInstall()" 
+                    class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-all active:scale-95">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span>Instalar App</span>
+                </button>
+
+                <button onclick="openPublishModal()" class="text-orange-400 hover:text-orange-300 font-medium underline underline-offset-2 px-1 py-1">
+                    Arquivos Play Store (.AAB)
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL CENTRAL: SOBRE, INSTALAR E ARQUIVOS PARA GOOGLE PLAY STORE      -->
+    <!-- ===================================================================== -->
+    <div id="publishModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-[fadeIn_0.2s_ease-out]">
+            
+            <!-- Cabeçalho do Modal -->
+            <div class="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-zinc-800 bg-zinc-900/95 shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-orange-600/20 border border-orange-500/30 flex items-center justify-center text-orange-500">
+                        <i data-lucide="package-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-white">Publicação Google Play Store (TWA / .AAB)</h3>
+                        <p class="text-xs text-zinc-400">Arquivos PWA obrigatórios e guia rápido PWABuilder / Bubblewrap</p>
+                    </div>
+                </div>
+                <button onclick="closePublishModal()" class="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Abas de Navegação do Modal -->
+            <div class="flex overflow-x-auto border-b border-zinc-800 bg-zinc-950/50 px-4 gap-2 shrink-0">
+                <button onclick="switchTab('guide')" id="tab-guide" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 border-orange-500 text-orange-400 whitespace-nowrap">
+                    1. Guia Play Store (.AAB)
+                </button>
+                <button onclick="switchTab('manifest')" id="tab-manifest" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-medium border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 whitespace-nowrap">
+                    2. manifest.json
+                </button>
+                <button onclick="switchTab('sw')" id="tab-sw" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-medium border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 whitespace-nowrap">
+                    3. service-worker.js
+                </button>
+                <button onclick="switchTab('assetlinks')" id="tab-assetlinks" class="tab-btn px-3.5 py-3 text-xs sm:text-sm font-medium border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 whitespace-nowrap">
+                    4. assetlinks.json (Sem barra URL)
+                </button>
+            </div>
+
+            <!-- Conteúdo Rolável das Abas -->
+            <div class="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1 text-sm text-zinc-300">
+                
+                <!-- ABA 1: GUIA PASSO A PASSO -->
+                <div id="content-guide" class="tab-content space-y-4">
+                    <div class="p-4 rounded-xl bg-gradient-to-r from-orange-600/15 to-amber-600/10 border border-orange-500/25">
+                        <h4 class="font-bold text-white flex items-center gap-2 mb-1">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-orange-400"></i>
+                            Como transformar este HTML em um App Android (.AAB)
+                        </h4>
+                        <p class="text-xs text-zinc-300 leading-relaxed">
+                            O Google Play exige um arquivo <strong>Android App Bundle (.aab)</strong> assinado. Usando a tecnologia oficial <strong>TWA (Trusted Web Activity)</strong>, seu aplicativo roda em tela cheia nativa sem barra de navegador.
+                        </p>
+                    </div>
+
+                    <ol class="space-y-3 text-xs sm:text-sm">
+                        <li class="flex gap-3 p-3 rounded-xl bg-zinc-800/50 border border-zinc-800">
+                            <span class="w-6 h-6 rounded-full bg-orange-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">1</span>
+                            <div>
+                                <strong class="text-white block">Hospede os 3 arquivos no GitHub Pages (HTTPS)</strong>
+                                <span class="text-zinc-400">Salve este arquivo como <code class="text-orange-300">index.html</code> junto com <code class="text-orange-300">manifest.json</code> e <code class="text-orange-300">service-worker.js</code> (disponíveis nas abas ao lado) e ícones PNG (192x192 e 512x512).</span>
+                            </div>
+                        </li>
+
+                        <li class="flex gap-3 p-3 rounded-xl bg-zinc-800/50 border border-zinc-800">
+                            <span class="w-6 h-6 rounded-full bg-orange-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">2</span>
+                            <div>
+                                <strong class="text-white block">Opção Fácil (Visual): PWABuilder.com</strong>
+                                <span class="text-zinc-400">Acesse <a href="https://www.pwabuilder.com" target="_blank" class="text-orange-400 underline">pwabuilder.com</a>, cole a URL HTTPS do seu app, clique em <strong>Package for Stores → Android</strong> e baixe o pacote pronto com o arquivo <code class="text-emerald-400">.aab</code> e a chave <code class="text-emerald-400">signing.keystore</code>.</span>
+                            </div>
+                        </li>
+
+                        <li class="flex gap-3 p-3 rounded-xl bg-zinc-800/50 border border-zinc-800">
+                            <span class="w-6 h-6 rounded-full bg-orange-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">3</span>
+                            <div>
+                                <strong class="text-white block">Opção Linha de Comando: Google Bubblewrap CLI</strong>
+                                <div class="mt-2 p-2.5 rounded-lg bg-zinc-950 font-mono text-xs text-emerald-400 overflow-x-auto">
+                                    npm i -g @bubblewrap/cli<br>
+                                    bubblewrap init --manifest https://seu-dominio/manifest.json<br>
+                                    bubblewrap build
+                                </div>
+                            </div>
+                        </li>
+
+                        <li class="flex gap-3 p-3 rounded-xl bg-zinc-800/50 border border-zinc-800">
+                            <span class="w-6 h-6 rounded-full bg-orange-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">4</span>
+                            <div>
+                                <strong class="text-white block">Remover barra de endereço & Publicar</strong>
+                                <span class="text-zinc-400">Coloque o arquivo <code class="text-orange-300">assetlinks.json</code> (Aba 4) na pasta <code class="text-orange-300">.well-known/assetlinks.json</code> do seu site com o SHA-256 gerado e envie o <code class="text-emerald-400">.aab</code> no <strong>Google Play Console</strong>.</span>
+                            </div>
+                        </li>
+                    </ol>
+                </div>
+
+                <!-- ABA 2: MANIFEST.JSON -->
+                <div id="content-manifest" class="tab-content hidden space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-zinc-400">Salve na raiz do projeto como <strong class="text-white">manifest.json</strong></span>
+                        <div class="flex gap-2">
+                            <button onclick="copyCode('code-manifest')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-white">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar
+                            </button>
+                            <button onclick="downloadFile('manifest.json', 'code-manifest')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs font-medium text-white">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Baixar
+                            </button>
+                        </div>
+                    </div>
+                    <pre id="code-manifest" class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-mono text-emerald-300 overflow-x-auto leading-relaxed">{
+  "name": "Forró Explosão TV / Player",
+  "short_name": "Forró Explosão",
+  "description": "Reprodutor oficial de vídeos e shows do Forró Explosão.",
+  "id": "/forro-explosao-tv-player",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "categories": ["music", "entertainment", "video"],
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "icons": [
+    {
+      "src": "icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}</pre>
+                </div>
+
+                <!-- ABA 3: SERVICE-WORKER.JS -->
+                <div id="content-sw" class="tab-content hidden space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-zinc-400">Salve na raiz do projeto como <strong class="text-white">service-worker.js</strong></span>
+                        <div class="flex gap-2">
+                            <button onclick="copyCode('code-sw')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-white">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar
+                            </button>
+                            <button onclick="downloadFile('service-worker.js', 'code-sw')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs font-medium text-white">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Baixar
+                            </button>
+                        </div>
+                    </div>
+                    <pre id="code-sw" class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-mono text-sky-300 overflow-x-auto leading-relaxed">const CACHE_NAME = 'forro-explosao-tv-v1';
+const APP_SHELL = [
+  './',
+  './index.html',
+  './manifest.json'
+];
+
+// Instalação do Service Worker e cache da casca do app
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+  );
+  self.skipWaiting();
+});
+
+// Ativação e limpeza de caches antigos
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      )
+    )
+  );
+  self.clients.claim();
+});
+
+// Estratégia Network-First para streaming e fallback offline para interface
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        const clone = response.clone();
+        caches.open(CACHE_NAME).then((cache) => {
+          if (event.request.url.startsWith(self.location.origin)) {
+            cache.put(event.request, clone);
+          }
+        });
+        return response;
+      })
+      .catch(() => caches.match(event.request))
+  );
+});</pre>
+                </div>
+
+                <!-- ABA 4: ASSETLINKS.JSON -->
+                <div id="content-assetlinks" class="tab-content hidden space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-zinc-400">Salve em <strong class="text-white">.well-known/assetlinks.json</strong> (Digital Asset Links)</span>
+                        <div class="flex gap-2">
+                            <button onclick="copyCode('code-assetlinks')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-white">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar
+                            </button>
+                            <button onclick="downloadFile('assetlinks.json', 'code-assetlinks')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs font-medium text-white">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Baixar
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-xs text-zinc-400">
+                        Este arquivo verifica a propriedade do site no Android para que o app abra em <strong>tela cheia nativa</strong> sem exibir a barra de endereço do Chrome.
+                    </p>
+                    <pre id="code-assetlinks" class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-mono text-amber-300 overflow-x-auto leading-relaxed">[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.forroexplosaooficial.twa",
+      "sha256_cert_fingerprints": [
+        "COLE_AQUI_SUA_IMPRESSAO_DIGITAL_SHA256_DO_PLAY_CONSOLE"
+      ]
+    }
+  }
+]</pre>
+                </div>
+            </div>
+
+            <!-- Rodapé do Modal -->
+            <div class="px-4 sm:px-6 py-3.5 border-t border-zinc-800 bg-zinc-900 flex items-center justify-between shrink-0">
+                <span class="text-xs text-zinc-500">Versão 1.0.0 • Pronto para TWA / Android</span>
+                <button onclick="closePublishModal()" class="px-5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs sm:text-sm font-semibold transition-colors">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TOAST DE FEEDBACK NATIVO (SUBSTITUI ALERT)                            -->
+    <!-- ===================================================================== -->
+    <div id="toastNotification" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+        <div class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-zinc-800/95 border border-zinc-700 text-white text-xs sm:text-sm font-medium shadow-2xl backdrop-blur-md">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span id="toastMessage">Ação concluída!</span>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA JAVASCRIPT DO APLICATIVO                                       -->
+    <!-- ===================================================================== -->
+    <script>
+        // Inicializar ícones Lucide
+        lucide.createIcons();
+
+        const PLAYER_URL = "https://forroexplosaooficial.github.io/Reprodutor-de-V-deo/";
+        const iframe = document.getElementById('videoPlayerFrame');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const errorOverlay = document.getElementById('errorOverlay');
+        const reloadIcon = document.getElementById('reloadIcon');
+        const fullscreenIcon = document.getElementById('fullscreenIcon');
+        const exitFullscreenFab = document.getElementById('exitFullscreenFab');
+        const appHeader = document.getElementById('appHeader');
+        const appFooter = document.getElementById('appFooter');
+        const networkBadge = document.getElementById('networkBadge');
+
+        let loadTimeout;
+        let deferredPrompt = null;
+
+        // 1. CONTROLE DE CARREGAMENTO DO IFRAME
+        function startLoadTimer() {
+            clearTimeout(loadTimeout);
+            loadingOverlay.classList.remove('hidden', 'opacity-0');
+            errorOverlay.classList.add('hidden');
+
+            // Timeout de segurança caso o servidor demore mais de 15s
+            loadTimeout = setTimeout(() => {
+                if (!navigator.onLine) {
+                    showErrorScreen();
+                } else {
+                    hideLoadingScreen();
+                }
+            }, 15000);
+        }
+
+        function hideLoadingScreen() {
+            clearTimeout(loadTimeout);
+            loadingOverlay.classList.add('opacity-0');
+            setTimeout(() => {
+                loadingOverlay.classList.add('hidden');
+            }, 400);
+        }
+
+        function showErrorScreen() {
+            clearTimeout(loadTimeout);
+            loadingOverlay.classList.add('hidden');
+            errorOverlay.classList.remove('hidden');
+        }
+
+        iframe.addEventListener('load', () => {
+            if (navigator.onLine) {
+                hideLoadingScreen();
+            }
+        });
+
+        iframe.addEventListener('error', () => {
+            showErrorScreen();
+        });
+
+        // Iniciar verificação ao abrir
+        startLoadTimer();
+
+        // 2. MONITORAMENTO DE REDE (ONLINE / OFFLINE)
+        function updateNetworkStatus() {
+            if (navigator.onLine) {
+                networkBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Online';
+                networkBadge.className = 'inline-flex items-center gap-1 text-emerald-400 font-medium';
+                if (!errorOverlay.classList.contains('hidden')) {
+                    reloadPlayer();
+                }
+            } else {
+                networkBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Offline';
+                networkBadge.className = 'inline-flex items-center gap-1 text-red-400 font-medium';
+                showErrorScreen();
+                showToast('Você está sem conexão com a internet.');
+            }
+        }
+
+        window.addEventListener('online', updateNetworkStatus);
+        window.addEventListener('offline', updateNetworkStatus);
+
+        // 3. RECARREGAR REPRODUTOR
+        function reloadPlayer() {
+            if (!navigator.onLine) {
+                showErrorScreen();
+                showToast('Verifique sua conexão primeiro.');
+                return;
+            }
+            reloadIcon.classList.add('animate-spin');
+            startLoadTimer();
+            iframe.src = PLAYER_URL;
+            showToast('Recarregando reprodutor...');
+            setTimeout(() => {
+                reloadIcon.classList.remove('animate-spin');
+            }, 1000);
+        }
+
+        // 4. CONTROLE DE TELA CHEIA E ORIENTAÇÃO (RETRATO / PAISAGEM)
+        async function toggleFullscreen() {
+            const docEl = document.documentElement;
+            try {
+                if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                    if (docEl.requestFullscreen) {
+                        await docEl.requestFullscreen();
+                    } else if (docEl.webkitRequestFullscreen) {
+                        await docEl.webkitRequestFullscreen();
+                    }
+                    // Tentar desbloquear rotação para paisagem em dispositivos móveis
+                    if (screen.orientation && screen.orientation.unlock) {
+                        try { screen.orientation.unlock(); } catch (e) {}
+                    }
+                } else {
+                    if (document.exitFullscreen) {
+                        await document.exitFullscreen();
+                    } else if (document.webkitExitFullscreen) {
+                        await document.webkitExitFullscreen();
+                    }
+                }
+            } catch (err) {
+                // Fallback visual caso o navegador restrinja Fullscreen API
+                const isSimulated = appHeader.classList.contains('hidden');
+                setImmersiveMode(!isSimulated);
+            }
+        }
+
+        function setImmersiveMode(active) {
+            if (active) {
+                appHeader.classList.add('hidden');
+                appFooter.classList.add('hidden');
+                exitFullscreenFab.classList.remove('hidden');
+                exitFullscreenFab.classList.add('flex');
+                fullscreenIcon.setAttribute('data-lucide', 'minimize');
+            } else {
+                appHeader.classList.remove('hidden');
+                appFooter.classList.remove('hidden');
+                exitFullscreenFab.classList.add('hidden');
+                exitFullscreenFab.classList.remove('flex');
+                fullscreenIcon.setAttribute('data-lucide', 'maximize');
+            }
+            lucide.createIcons();
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+            setImmersiveMode(!!document.fullscreenElement);
+        });
+        document.addEventListener('webkitfullscreenchange', () => {
+            setImmersiveMode(!!document.webkitFullscreenElement);
+        });
+
+        // Ajuste automático ao girar o celular para modo paisagem (landscape)
+        window.addEventListener('orientationchange', () => {
+            setTimeout(() => {
+                const isLandscape = window.innerWidth > window.innerHeight && window.innerHeight < 500;
+                if (isLandscape) {
+                    setImmersiveMode(true);
+                } else if (!document.fullscreenElement) {
+                    setImmersiveMode(false);
+                }
+            }, 200);
+        });
+
+        // 5. COMPARTILHAR APLICATIVO (WEB SHARE API + FALLBACK)
+        async function shareApp() {
+            const shareData = {
+                title: 'Forró Explosão TV / Player',
+                text: 'Assista agora aos melhores vídeos e shows no aplicativo Forró Explosão TV!',
+                url: PLAYER_URL
+            };
+
+            if (navigator.share) {
+                try {
+                    await navigator.share(shareData);
+                } catch (err) {
+                    if (err.name !== 'AbortError') {
+                        copyTextFallback(PLAYER_URL);
+                    }
+                }
+            } else {
+                copyTextFallback(PLAYER_URL);
+            }
+        }
+
+        function copyTextFallback(text) {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast('Link copiado para a área de transferência!');
+        }
+
+        // 6. INSTALAÇÃO PWA (BEFOREINSTALLPROMPT)
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const installBtn = document.getElementById('installPwaBtn');
+            installBtn.classList.remove('hidden');
+            installBtn.classList.add('flex');
+        });
+
+        async function triggerPwaInstall() {
+            if (!deferredPrompt) {
+                openPublishModal();
+                return;
+            }
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') {
+                showToast('Instalando Forró Explosão TV...');
+            }
+            deferredPrompt = null;
+            document.getElementById('installPwaBtn').classList.add('hidden');
+        }
+
+        // Registro do Service Worker (quando hospedado em HTTPS/localhost)
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js').catch(() => {
+                    // Silencioso em ambientes de pré-visualização sandbox
+                });
+            });
+        }
+
+        // 7. CONTROLES DO MODAL DE PUBLICAÇÃO PLAY STORE
+        function openPublishModal() {
+            document.getElementById('publishModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closePublishModal() {
+            document.getElementById('publishModal').classList.add('hidden');
+        }
+
+        function switchTab(tabName) {
+            // Resetar botões
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-orange-500', 'text-orange-400', 'font-semibold');
+                btn.classList.add('border-transparent', 'text-zinc-400', 'font-medium');
+            });
+            // Esconder conteúdos
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+
+            // Ativar aba selecionada
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.remove('border-transparent', 'text-zinc-400', 'font-medium');
+            activeBtn.classList.add('border-orange-500', 'text-orange-400', 'font-semibold');
+            document.getElementById(`content-${tabName}`).classList.remove('hidden');
+        }
+
+        function copyCode(elementId) {
+            const text = document.getElementById(elementId).innerText;
+            copyTextFallback(text);
+        }
+
+        function downloadFile(filename, elementId) {
+            const content = document.getElementById(elementId).innerText;
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`Arquivo ${filename} baixado!`);
+        }
+
+        // 8. NOTIFICAÇÃO TOAST
+        let toastTimer;
+        function showToast(message) {
+            const toast = document.getElementById('toastNotification');
+            const toastMsg = document.getElementById('toastMessage');
+            toastMsg.textContent = message;
+            toast.classList.remove('opacity-0', 'translate-y-3');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-3');
+            }, 3000);
+        }
+
+        // Wake Lock API para evitar que a tela apague durante os vídeos
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator) {
+                try {
+                    await navigator.wakeLock.request('screen');
+                } catch (err) {}
+            }
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                requestWakeLock();
+            }
+        });
+        requestWakeLock();
+    </script>
+</body>
+</html>
