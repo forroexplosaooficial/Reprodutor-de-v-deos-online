@@ -16,13 +16,11 @@
             user-select: none;
             -webkit-user-select: none;
         }
-        /* Custom scrollbar */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #1e293b; border-radius: 8px; }
         ::-webkit-scrollbar-thumb { background: #475569; border-radius: 8px; }
         ::-webkit-scrollbar-thumb:hover { background: #64748b; }
 
-        /* Arena Canvas Container */
         #pitch-wrapper {
             position: relative;
             width: 100%;
@@ -67,15 +65,15 @@
     <!-- Toast / Notification Banner -->
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-    <!-- Custom Modal Overlay (No alert/confirm) -->
+    <!-- Custom Modal Overlay -->
     <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl text-center">
             <div id="modal-icon" class="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center text-3xl bg-emerald-500/20 text-emerald-400">
                 <i class="fa-solid fa-trophy"></i>
             </div>
             <h3 id="modal-title" class="text-2xl font-extrabold text-white mb-2">Título</h3>
-            <p id="modal-body" class="text-slate-300 text-sm mb-6 leading-relaxed">Mensagem</p>
-            <div id="modal-actions" class="flex gap-3 justify-center">
+            <div id="modal-body" class="text-slate-300 text-sm mb-6 leading-relaxed">Mensagem</div>
+            <div id="modal-actions" class="flex flex-wrap gap-3 justify-center">
                 <button id="modal-confirm-btn" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition shadow-lg">Entendi</button>
             </div>
         </div>
@@ -128,7 +126,7 @@
 
                     <div id="profile-logged-out" class="flex flex-col sm:flex-row items-center justify-between gap-4">
                         <div class="flex items-center gap-4 text-center sm:text-left">
-                            <div class="w-16 h-16 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl text-slate-400">
+                            <div class="w-16 h-16 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl text-slate-400 shrink-0">
                                 <i class="fa-solid fa-user-astronaut"></i>
                             </div>
                             <div>
@@ -153,7 +151,7 @@
                                             <i class="fa-solid fa-trophy text-amber-400"></i> <span id="user-trophies-count">0</span>
                                         </span>
                                     </div>
-                                    <p class="text-xs text-slate-400 mt-0.5">Status: <span class="text-emerald-400 font-semibold">● Online na Liga</span></p>
+                                    <p class="text-xs text-slate-400 mt-0.5">Status: <span id="user-account-badge" class="text-emerald-400 font-semibold">● Online na Liga</span></p>
                                 </div>
                             </div>
 
@@ -361,7 +359,7 @@
             <div id="pitch-wrapper">
                 <canvas id="game-canvas"></canvas>
 
-                <!-- Floating Event Banner (GOL!, FALTA!, LATERAL!, PEDIU GOL!) -->
+                <!-- Floating Event Banner -->
                 <div id="canvas-overlay-banner" class="hidden absolute inset-0 pointer-events-none flex items-center justify-center bg-black/30 backdrop-blur-[1px]">
                     <div class="goal-anim bg-slate-950/95 border-2 border-amber-400 px-8 py-4 rounded-3xl shadow-2xl text-center">
                         <div id="overlay-banner-sub" class="text-xs font-extrabold uppercase tracking-widest text-emerald-400 mb-1">APITO DO ÁRBITRO</div>
@@ -379,19 +377,16 @@
             <!-- Bottom Tactical Controls -->
             <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-3 sm:px-5 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex flex-wrap items-center gap-2">
-                    <!-- Pedir Gol Button (Official Button Soccer Rule) -->
                     <button id="btn-pedir-gol" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:pointer-events-none text-slate-950 font-black text-xs sm:text-sm shadow-lg transition flex items-center gap-2">
                         <i class="fa-solid fa-bullseye"></i>
                         <span>PEDIR GOL (Mover Goleiro)</span>
                     </button>
 
-                    <!-- Confirm GK Position Button (Shown when defending a Pedir Gol) -->
                     <button id="btn-confirm-gk" class="hidden px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg transition flex items-center gap-2 animate-pulse">
                         <i class="fa-solid fa-check"></i>
                         <span>CONFIRMAR POSIÇÃO DO GOLEIRO</span>
                     </button>
 
-                    <!-- Pass Turn Button -->
                     <button id="btn-pass-turn" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-slate-200 font-bold text-xs sm:text-sm border border-slate-700 transition flex items-center gap-1.5">
                         <i class="fa-solid fa-forward-step"></i>
                         <span>Passar Vez</span>
@@ -419,6 +414,9 @@
             getAuth,
             GoogleAuthProvider,
             signInWithPopup,
+            signInWithRedirect,
+            getRedirectResult,
+            linkWithPopup,
             signInAnonymously,
             signInWithCustomToken,
             onAuthStateChanged,
@@ -442,9 +440,14 @@
         // =========================================================================
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'futebol-botao-liga-oficial';
         let firebaseConfig = {};
+        let hasValidFirebaseConfig = false;
+
         try {
             if (typeof __firebase_config !== 'undefined' && __firebase_config) {
                 firebaseConfig = JSON.parse(__firebase_config);
+                if (firebaseConfig && firebaseConfig.apiKey) {
+                    hasValidFirebaseConfig = true;
+                }
             }
         } catch (e) {
             console.warn("Configuração Firebase padrão usada.", e);
@@ -454,7 +457,7 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        // Firestore Collection Helpers (Strict Path Rules)
+        // Firestore Collection Helpers
         const usersCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'players');
         const userDocRef = (uid) => doc(db, 'artifacts', appId, 'public', 'data', 'players', uid);
         const queueCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'matchmaking_queue');
@@ -464,7 +467,7 @@
         const seasonDocRef = () => doc(db, 'artifacts', appId, 'public', 'data', 'season_meta', 'current');
 
         // =========================================================================
-        // 2. SOUND SYNTHESIZER (WEB AUDIO API - NO EXTERNAL URLS)
+        // 2. SOUND SYNTHESIZER (WEB AUDIO API)
         // =========================================================================
         class SoundFX {
             constructor() {
@@ -581,7 +584,7 @@
         const sfx = new SoundFX();
 
         // =========================================================================
-        // 3. UI HELPERS (TOASTS & MODALS - NO ALERT/CONFIRM)
+        // 3. UI HELPERS (TOASTS & MODALS)
         // =========================================================================
         function showToast(msg, type = 'info') {
             const container = document.getElementById('toast-container');
@@ -605,7 +608,7 @@
                 el.style.opacity = '0';
                 el.style.transform = 'translateX(20px)';
                 setTimeout(() => el.remove(), 300);
-            }, 3800);
+            }, 4200);
         }
 
         function showModal({ title, body, iconHtml = '<i class="fa-solid fa-trophy"></i>', confirmText = 'Continuar', cancelText = null, onConfirm = null }) {
@@ -652,8 +655,7 @@
 
         function updateSeasonCountdown() {
             const now = new Date();
-            // Next Sunday 23:59:59
-            const day = now.getDay(); // 0 = Sunday
+            const day = now.getDay();
             const daysUntilSunday = day === 0 ? 0 : 7 - day;
             const endOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysUntilSunday, 23, 59, 59);
             const diff = Math.max(0, endOfWeek - now);
@@ -670,9 +672,8 @@
         setInterval(updateSeasonCountdown, 15000);
         updateSeasonCountdown();
 
-        // Check if week rolled over and crown the previous week's #1 player!
         async function checkAndProcessWeeklyRollover(user) {
-            if (!user) return;
+            if (!user || !hasValidFirebaseConfig) return;
             const currentWeek = getISOWeekId();
             try {
                 const sRef = seasonDocRef();
@@ -686,12 +687,10 @@
                 const sData = sSnap.data();
                 if (sData.activeWeek && sData.activeWeek !== currentWeek) {
                     const endedWeek = sData.activeWeek;
-                    // Fetch all players to find top scorer of endedWeek
                     const allSnap = await getDocs(usersCol());
                     let players = [];
                     allSnap.forEach(docSnap => players.push({ id: docSnap.id, ...docSnap.data() }));
 
-                    // Filter those who played in endedWeek and had > 0 points
                     const contenders = players
                         .filter(p => p.currentWeekId === endedWeek && (p.weeklyPoints || 0) > 0)
                         .sort((a, b) => {
@@ -714,7 +713,6 @@
                         }
                     }
 
-                    // Reset weeklyPoints for players still on old week
                     for (const p of players) {
                         if (p.currentWeekId !== currentWeek) {
                             await updateDoc(userDocRef(p.id), {
@@ -732,16 +730,16 @@
         }
 
         // =========================================================================
-        // 5. GLOBAL STATE & PLAYER PROFILE MANAGEMENT
+        // 5. GLOBAL STATE & PLAYER PROFILE MANAGEMENT (FIXED GOOGLE AUTH)
         // =========================================================================
         const state = {
             user: null,
-            isGoogleUser: false,
+            isRankedUser: false,
             profile: null,
             selectedColor: '#2563eb',
             selectedAccent: '#93c5fd',
             allPlayers: [],
-            activeTab: 'weekly', // 'weekly' | 'trophies'
+            activeTab: 'weekly',
             inQueue: false,
             unsubQueue: null,
             unsubPlayers: null,
@@ -750,20 +748,40 @@
             isCpuMatch: false
         };
 
+        function updateTeamColorButtonsUI() {
+            document.querySelectorAll('.team-color-btn').forEach(b => {
+                if (b.dataset.color === state.selectedColor) {
+                    b.classList.add('ring-2', 'ring-white', 'opacity-100');
+                    b.classList.remove('opacity-70');
+                } else {
+                    b.classList.remove('ring-2', 'ring-white', 'opacity-100');
+                    b.classList.add('opacity-70');
+                }
+            });
+        }
+
         async function syncUserProfile(user) {
             if (!user) return;
             const currentWeek = getISOWeekId();
-            const pRef = userDocRef(user.uid);
-            const snap = await getDoc(pRef);
+            const isGoogle = Boolean(user.providerData && user.providerData.some(p => p.providerId === 'google.com'));
+            const localOverrideName = localStorage.getItem('botao_arena_player_name');
+            const isRanked = isGoogle || Boolean(localOverrideName);
 
-            const isGoogle = user.providerData && user.providerData.some(p => p.providerId === 'google.com');
-            state.isGoogleUser = isGoogle;
+            state.isRankedUser = isRanked;
 
-            const defaultName = user.displayName || (isGoogle ? 'Técnico Google' : `Convidado #${user.uid.slice(0, 4)}`);
+            if (!isRanked) {
+                state.profile = null;
+                renderProfileUI();
+                return;
+            }
+
+            const defaultName = user.displayName || localOverrideName || `Técnico #${user.uid.slice(0, 4)}`;
             const defaultPhoto = user.photoURL || `https://placehold.co/80x80/1e293b/34d399?text=${encodeURIComponent(defaultName.slice(0, 2).toUpperCase())}`;
 
-            if (!snap.exists()) {
-                const newProfile = {
+            if (!hasValidFirebaseConfig) {
+                // Offline/Standalone fallback profile
+                const savedLocal = JSON.parse(localStorage.getItem('botao_arena_local_profile') || 'null');
+                state.profile = savedLocal || {
                     uid: user.uid,
                     name: defaultName,
                     photo: defaultPhoto,
@@ -779,39 +797,74 @@
                     trophies: 0,
                     trophyHistory: [],
                     teamColor: state.selectedColor,
-                    teamAccent: state.selectedAccent,
-                    lastSeen: Date.now()
+                    teamAccent: state.selectedAccent
                 };
-                if (isGoogle) {
-                    await setDoc(pRef, newProfile);
-                }
-                state.profile = newProfile;
-            } else {
-                const data = snap.data();
-                // Ensure weekly reset if player's week is behind
-                let weeklyPoints = data.weeklyPoints || 0;
-                if (data.currentWeekId !== currentWeek) {
-                    weeklyPoints = 0;
-                    await updateDoc(pRef, {
-                        weeklyPoints: 0,
-                        currentWeekId: currentWeek,
-                        name: user.displayName || data.name,
-                        photo: user.photoURL || data.photo,
-                        lastSeen: Date.now()
-                    });
-                } else {
-                    await updateDoc(pRef, {
-                        name: user.displayName || data.name,
-                        photo: user.photoURL || data.photo,
-                        lastSeen: Date.now()
-                    });
-                }
-                state.profile = { ...data, weeklyPoints, currentWeekId: currentWeek };
-                if (data.teamColor) {
-                    state.selectedColor = data.teamColor;
-                    state.selectedAccent = data.teamAccent || '#93c5fd';
-                }
+                renderProfileUI();
+                return;
             }
+
+            try {
+                const pRef = userDocRef(user.uid);
+                const snap = await getDoc(pRef);
+
+                if (!snap.exists()) {
+                    const newProfile = {
+                        uid: user.uid,
+                        name: defaultName,
+                        photo: defaultPhoto,
+                        isGoogle: true,
+                        authType: isGoogle ? 'google' : 'league_id',
+                        currentWeekId: currentWeek,
+                        weeklyPoints: 0,
+                        totalPoints: 0,
+                        wins: 0,
+                        draws: 0,
+                        losses: 0,
+                        goalsFor: 0,
+                        goalsAgainst: 0,
+                        trophies: 0,
+                        trophyHistory: [],
+                        teamColor: state.selectedColor,
+                        teamAccent: state.selectedAccent,
+                        lastSeen: Date.now()
+                    };
+                    await setDoc(pRef, newProfile);
+                    state.profile = newProfile;
+                } else {
+                    const data = snap.data();
+                    let weeklyPoints = data.weeklyPoints || 0;
+                    const resolvedName = user.displayName || data.name || defaultName;
+                    const resolvedPhoto = user.photoURL || data.photo || defaultPhoto;
+
+                    if (data.currentWeekId !== currentWeek) {
+                        weeklyPoints = 0;
+                        await updateDoc(pRef, {
+                            weeklyPoints: 0,
+                            currentWeekId: currentWeek,
+                            isGoogle: true,
+                            name: resolvedName,
+                            photo: resolvedPhoto,
+                            lastSeen: Date.now()
+                        });
+                    } else {
+                        await updateDoc(pRef, {
+                            isGoogle: true,
+                            name: resolvedName,
+                            photo: resolvedPhoto,
+                            lastSeen: Date.now()
+                        });
+                    }
+                    state.profile = { ...data, name: resolvedName, photo: resolvedPhoto, weeklyPoints, currentWeekId: currentWeek };
+                    if (data.teamColor) {
+                        state.selectedColor = data.teamColor;
+                        state.selectedAccent = data.teamAccent || '#93c5fd';
+                    }
+                }
+            } catch (err) {
+                console.error("Erro ao sincronizar perfil no Firestore:", err);
+            }
+
+            updateTeamColorButtonsUI();
             renderProfileUI();
         }
 
@@ -820,13 +873,18 @@
             const loggedInBox = document.getElementById('profile-logged-in');
             const headerAuthArea = document.getElementById('header-auth-area');
 
-            if (state.user && state.isGoogleUser && state.profile) {
+            if (state.user && state.isRankedUser && state.profile) {
                 loggedOutBox.classList.add('hidden');
                 loggedInBox.classList.remove('hidden');
 
                 document.getElementById('user-avatar').src = state.profile.photo;
                 document.getElementById('user-name').textContent = state.profile.name;
                 document.getElementById('user-trophies-count').textContent = state.profile.trophies || 0;
+
+                const isGoogle = state.user.providerData && state.user.providerData.some(p => p.providerId === 'google.com');
+                document.getElementById('user-account-badge').innerHTML = isGoogle
+                    ? '● Conta Google Verificada'
+                    : '● Conta Oficial da Liga';
 
                 document.getElementById('stat-weekly-pts').textContent = state.profile.weeklyPoints || 0;
                 document.getElementById('stat-total-pts').textContent = state.profile.totalPoints || 0;
@@ -858,26 +916,108 @@
             }
         }
 
+        // Prompt fallback if Google OAuth is blocked by WebView / unauthorized domain
+        function openNicknameFallbackModal(reasonText) {
+            showModal({
+                title: 'Acesso à Liga Oficial',
+                body: `
+                    <p class="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 mb-3 text-left">
+                        <i class="fa-solid fa-circle-info mr-1"></i> ${reasonText}
+                    </p>
+                    <p class="text-xs text-slate-300 mb-3">Digite seu <strong>Nome de Técnico / Time</strong> abaixo para entrar imediatamente no ranking online e disputar o troféu semanal:</p>
+                    <input id="fallback-name-input" type="text" maxlength="22" placeholder="Ex: Forró Explosão FC" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold focus:outline-none focus:border-emerald-500">
+                `,
+                iconHtml: '<i class="fa-solid fa-id-badge text-emerald-400"></i>',
+                confirmText: 'Entrar na Liga',
+                cancelText: 'Cancelar',
+                onConfirm: async () => {
+                    const input = document.getElementById('fallback-name-input');
+                    const chosenName = (input && input.value.trim()) ? input.value.trim() : `Técnico #${Math.floor(1000 + Math.random() * 9000)}`;
+                    localStorage.setItem('botao_arena_player_name', chosenName);
+                    if (!auth.currentUser && hasValidFirebaseConfig) {
+                        await signInAnonymously(auth);
+                    } else if (auth.currentUser) {
+                        await syncUserProfile(auth.currentUser);
+                    } else {
+                        // Pure offline mode
+                        const pseudoUser = { uid: 'local_' + Date.now(), displayName: chosenName, providerData: [] };
+                        state.user = pseudoUser;
+                        await syncUserProfile(pseudoUser);
+                    }
+                    showToast(`Bem-vindo à Liga, ${chosenName}!`, 'success');
+                }
+            });
+        }
+
         async function handleGoogleLogin() {
+            if (!hasValidFirebaseConfig) {
+                openNicknameFallbackModal("Ambiente local detectado sem chaves do Firebase Google OAuth.");
+                return;
+            }
+
+            const provider = new GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: 'select_account' });
+
             try {
-                const provider = new GoogleAuthProvider();
-                const res = await signInWithPopup(auth, provider);
-                showToast(`Bem-vindo à Liga, ${res.user.displayName}!`, 'success');
+                // If currently signed in anonymously, try linking first or direct popup
+                let res;
+                if (auth.currentUser && auth.currentUser.isAnonymous) {
+                    try {
+                        res = await linkWithPopup(auth.currentUser, provider);
+                    } catch (linkErr) {
+                        // If Google account already exists in Firebase, sign in directly with it
+                        if (linkErr.code === 'auth/credential-already-in-use' || linkErr.code === 'auth/email-already-in-use') {
+                            res = await signInWithPopup(auth, provider);
+                        } else {
+                            throw linkErr;
+                        }
+                    }
+                } else {
+                    res = await signInWithPopup(auth, provider);
+                }
+
+                if (res && res.user) {
+                    localStorage.removeItem('botao_arena_player_name');
+                    await syncUserProfile(res.user);
+                    showToast(`Conectado com Google: ${res.user.displayName}!`, 'success');
+                }
             } catch (err) {
-                console.error("Erro no login Google:", err);
-                showToast("Não foi possível abrir o popup do Google. Verifique bloqueadores de popup.", 'error');
+                console.error("Erro detalhado login Google:", err.code, err.message);
+
+                if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
+                    // Fallback to redirect flow (ideal for mobile browsers & WebViews)
+                    try {
+                        showToast("Redirecionando para autenticação Google...", 'info');
+                        await signInWithRedirect(auth, provider);
+                    } catch (redirErr) {
+                        openNicknameFallbackModal("O navegador bloqueou a janela do Google.");
+                    }
+                } else if (err.code === 'auth/unauthorized-domain') {
+                    openNicknameFallbackModal(`O domínio <strong>${window.location.hostname}</strong> ainda não foi autorizado no painel do Firebase Authentication.`);
+                } else if (err.code === 'auth/operation-not-allowed') {
+                    openNicknameFallbackModal("O provedor de login com Google ainda não foi ativado no Firebase Console deste projeto.");
+                } else if (err.code === 'auth/popup-closed-by-user') {
+                    showToast("Janela de login fechada antes de concluir.", 'warning');
+                } else {
+                    openNicknameFallbackModal("Não foi possível concluir o login Google neste navegador/WebView.");
+                }
             }
         }
 
         async function handleLogout() {
             try {
                 if (state.inQueue) await cancelMatchmaking();
-                await signOut(auth);
-                await signInAnonymously(auth);
-                state.isGoogleUser = false;
+                localStorage.removeItem('botao_arena_player_name');
+                if (hasValidFirebaseConfig) {
+                    await signOut(auth);
+                    await signInAnonymously(auth);
+                } else {
+                    state.user = null;
+                }
+                state.isRankedUser = false;
                 state.profile = null;
                 renderProfileUI();
-                showToast("Você saiu da sua conta Google.", 'info');
+                showToast("Você saiu da sua conta.", 'info');
             } catch (err) {
                 console.error(err);
             }
@@ -889,15 +1029,14 @@
         // Team Color Picker
         document.querySelectorAll('.team-color-btn').forEach(btn => {
             btn.onclick = async () => {
-                document.querySelectorAll('.team-color-btn').forEach(b => b.classList.remove('ring-2', 'ring-white', 'opacity-100'));
-                btn.classList.add('ring-2', 'ring-white', 'opacity-100');
                 state.selectedColor = btn.dataset.color;
                 state.selectedAccent = btn.dataset.accent;
-                if (state.user && state.isGoogleUser) {
+                updateTeamColorButtonsUI();
+                if (state.user && state.isRankedUser && hasValidFirebaseConfig) {
                     await updateDoc(userDocRef(state.user.uid), {
                         teamColor: state.selectedColor,
                         teamAccent: state.selectedAccent
-                    });
+                    }).catch(() => {});
                 }
             };
         });
@@ -906,6 +1045,10 @@
         // 6. REAL-TIME LEADERBOARD (WEEKLY & TROPHIES)
         // =========================================================================
         function startRealtimeListeners() {
+            if (!hasValidFirebaseConfig) {
+                renderLeaderboard();
+                return;
+            }
             if (state.unsubPlayers) state.unsubPlayers();
             state.unsubPlayers = onSnapshot(usersCol(), (snapshot) => {
                 const currentWeek = getISOWeekId();
@@ -923,8 +1066,7 @@
                 state.allPlayers = list;
                 renderLeaderboard();
 
-                // Also update own profile card if changed in DB
-                if (state.user && state.isGoogleUser) {
+                if (state.user && state.isRankedUser) {
                     const me = list.find(p => p.id === state.user.uid);
                     if (me) {
                         state.profile = { ...me, weeklyPoints: me.effectiveWeeklyPoints };
@@ -933,7 +1075,6 @@
                 }
             }, (err) => console.error("Erro listener ranking:", err));
 
-            // Queue count listener
             onSnapshot(queueCol(), (snapshot) => {
                 document.getElementById('queue-count').textContent = snapshot.size;
             }, (err) => console.warn("Erro listener fila:", err));
@@ -1016,7 +1157,6 @@
             }).join('');
         }
 
-        // Tab Switching
         document.getElementById('tab-weekly').onclick = () => {
             state.activeTab = 'weekly';
             document.getElementById('tab-weekly').className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-extrabold bg-emerald-600 text-white shadow transition flex items-center justify-center gap-1.5';
@@ -1039,7 +1179,7 @@
         // 7. REAL-TIME ONLINE MATCHMAKING
         // =========================================================================
         async function startMatchmaking() {
-            if (!state.user || !state.isGoogleUser) {
+            if (!state.user || !state.isRankedUser) {
                 showModal({
                     title: 'Login Obrigatório para Ranqueada',
                     body: 'Para disputar partidas oficiais online e pontuar no ranking semanal, entre primeiro com sua <strong>Conta do Google</strong>.',
@@ -1048,6 +1188,12 @@
                     cancelText: 'Agora não',
                     onConfirm: handleGoogleLogin
                 });
+                return;
+            }
+
+            if (!hasValidFirebaseConfig) {
+                showToast("Servidor multiplayer indisponível neste modo local. Iniciando partida vs CPU!", 'warning');
+                startCpuMatch();
                 return;
             }
 
@@ -1060,21 +1206,18 @@
             const myQueueRef = queueDocRef(myUid);
 
             try {
-                // Check existing waiting players in queue
                 const qSnap = await getDocs(queueCol());
                 let opponent = null;
                 const now = Date.now();
 
                 qSnap.forEach(docSnap => {
                     const data = docSnap.data();
-                    // Ignore stale entries older than 90 seconds and self
                     if (docSnap.id !== myUid && data.status === 'waiting' && (now - (data.timestamp || 0)) < 90000) {
                         if (!opponent) opponent = { id: docSnap.id, ...data };
                     }
                 });
 
                 if (opponent) {
-                    // Pair immediately! Create official match document
                     const initialGameState = createInitialFieldState();
                     const p1Color = opponent.teamColor || '#2563eb';
                     const p2Color = state.selectedColor === p1Color ? '#dc2626' : state.selectedColor;
@@ -1102,7 +1245,7 @@
                         halfSecondsLeft: 180,
                         turn: 'p1',
                         touchesUsed: 0,
-                        pedirGolState: 'none', // 'none' | 'moving_gk' | 'ready_to_shoot'
+                        pedirGolState: 'none',
                         lastAction: null,
                         field: JSON.stringify(initialGameState),
                         winner: null
@@ -1110,7 +1253,6 @@
 
                     const newMatchRef = await addDoc(matchesCol(), matchPayload);
 
-                    // Notify opponent via their queue doc and clean up
                     await updateDoc(queueDocRef(opponent.uid), {
                         status: 'matched',
                         matchId: newMatchRef.id
@@ -1120,7 +1262,6 @@
                     state.inQueue = false;
                     enterOnlineMatch(newMatchRef.id, 'p2');
                 } else {
-                    // Enqueue self and listen for match assignment
                     await setDoc(myQueueRef, {
                         uid: myUid,
                         name: state.profile.name,
@@ -1156,7 +1297,7 @@
                 state.unsubQueue();
                 state.unsubQueue = null;
             }
-            if (state.user) {
+            if (state.user && hasValidFirebaseConfig) {
                 await deleteDoc(queueDocRef(state.user.uid)).catch(() => {});
             }
             document.getElementById('matchmaking-searching').classList.add('hidden');
@@ -1174,7 +1315,6 @@
         // =========================================================================
         // 8. BUTTON SOCCER 2D PHYSICS ENGINE & CANVAS RENDERER
         // =========================================================================
-        // Logical Field Dimensions: 1200 x 750 (16:10 aspect ratio)
         const FIELD_W = 1200;
         const FIELD_H = 750;
         const MARGIN_X = 65;
@@ -1183,8 +1323,8 @@
         const PITCH_R = FIELD_W - MARGIN_X;
         const PITCH_T = MARGIN_Y;
         const PITCH_B = FIELD_H - MARGIN_Y;
-        const PITCH_W = PITCH_R - PITCH_L; // 1070
-        const PITCH_H = PITCH_B - PITCH_T; // 660
+        const PITCH_W = PITCH_R - PITCH_L;
+        const PITCH_H = PITCH_B - PITCH_T;
 
         const GOAL_H = 170;
         const GOAL_T = (FIELD_H - GOAL_H) / 2;
@@ -1203,23 +1343,22 @@
         const canvas = document.getElementById('game-canvas');
         const ctx = canvas.getContext('2d');
 
-        // Active Match Runtime Object
         const game = {
             active: false,
-            mode: 'cpu', // 'online' | 'cpu'
+            mode: 'cpu',
             matchId: null,
-            mySide: 'p1', // 'p1' (left) | 'p2' (right)
+            mySide: 'p1',
             p1Meta: { name: 'Você', photo: '', color: '#2563eb', accent: '#93c5fd' },
             p2Meta: { name: 'CPU Botão', photo: '', color: '#dc2626', accent: '#fca5a5' },
             score: { p1: 0, p2: 0 },
             half: 1,
             halfSecondsLeft: 180,
-            turn: 'p1', // 'p1' | 'p2'
+            turn: 'p1',
             touchesUsed: 0,
             maxTouches: 3,
             shotClock: 15,
-            pedirGolState: 'none', // 'none' | 'moving_gk' | 'ready_to_shoot'
-            buttons: [], // 20 buttons (0..9 p1, 10..19 p2)
+            pedirGolState: 'none',
+            buttons: [],
             gks: {
                 p1: { x: PITCH_L + 16, y: FIELD_H / 2, w: GK_W, h: GK_H, angle: 0 },
                 p2: { x: PITCH_R - 16, y: FIELD_H / 2, w: GK_W, h: GK_H, angle: 0 }
@@ -1235,12 +1374,13 @@
             matchFinished: false
         };
 
+        let ballTouchedThisShot = false;
+
         function createInitialFieldState(kickoffSide = 'p1') {
             const buttons = [];
             const midX = FIELD_W / 2;
             const midY = FIELD_H / 2;
 
-            // Classic 4-4-2 / 3-4-3 Button Formation for P1 (Left)
             const p1Coords = [
                 [PITCH_L + 110, midY - 170],
                 [PITCH_L + 110, midY],
@@ -1258,7 +1398,6 @@
                 buttons.push({ id: idx, team: 'p1', num: idx + 2, x: pt[0], y: pt[1], vx: 0, vy: 0 });
             });
 
-            // Mirrored Formation for P2 (Right)
             const p2Coords = [
                 [PITCH_R - 110, midY - 170],
                 [PITCH_R - 110, midY],
@@ -1293,6 +1432,8 @@
             game.gks = fresh.gks;
             game.ball = fresh.ball;
             game.isMoving = false;
+            ballTouchedThisShot = false;
+            game.firstTouchWasOpponent = false;
             game.turn = concedingSide;
             game.touchesUsed = 0;
             game.shotClock = 15;
@@ -1317,8 +1458,8 @@
             sfx.init();
             sfx.playWhistle(false);
 
-            const p1Name = (state.isGoogleUser && state.profile) ? state.profile.name : 'Você (Treino)';
-            const p1Photo = (state.isGoogleUser && state.profile) ? state.profile.photo : 'https://placehold.co/64x64/1e293b/38bdf8?text=VC';
+            const p1Name = (state.isRankedUser && state.profile) ? state.profile.name : 'Você (Treino)';
+            const p1Photo = (state.isRankedUser && state.profile) ? state.profile.photo : 'https://placehold.co/64x64/1e293b/38bdf8?text=VC';
             const cpuColor = state.selectedColor === '#dc2626' ? '#2563eb' : '#dc2626';
 
             game.active = true;
@@ -1341,6 +1482,8 @@
             game.gks = fresh.gks;
             game.ball = fresh.ball;
             game.isMoving = false;
+            ballTouchedThisShot = false;
+            game.firstTouchWasOpponent = false;
 
             switchViewToArena();
             showCanvasBanner('INÍCIO DE JOGO!', 'AMISTOSO VS CPU', 1500);
@@ -1368,13 +1511,15 @@
                 game.p1Meta = data.p1;
                 game.p2Meta = data.p2;
                 game.score = data.score || { p1: 0, p2: 0 };
-                game.half = data.half || 1;
-                game.halfSecondsLeft = data.halfSecondsLeft ?? 180;
+                if (game.mySide === 'p2') {
+                    game.half = data.half || 1;
+                    game.halfSecondsLeft = data.halfSecondsLeft ?? 180;
+                }
                 game.turn = data.turn || 'p1';
                 game.touchesUsed = data.touchesUsed || 0;
                 game.pedirGolState = data.pedirGolState || 'none';
+                if (data.gks) game.gks = data.gks;
 
-                // Apply opponent's shot impulse if new action arrived
                 if (data.lastAction && data.lastAction.id !== game.lastProcessedActionId) {
                     game.lastProcessedActionId = data.lastAction.id;
                     if (data.lastAction.by !== game.mySide) {
@@ -1386,6 +1531,7 @@
                                 btn.vx = data.lastAction.vx;
                                 btn.vy = data.lastAction.vy;
                                 game.isMoving = true;
+                                ballTouchedThisShot = false;
                                 game.firstTouchTeam = btn.team;
                                 game.firstTouchWasOpponent = false;
                                 sfx.playFlick();
@@ -1396,6 +1542,17 @@
                         } else if (data.lastAction.type === 'gk_confirmed') {
                             if (data.gks) game.gks = data.gks;
                             showCanvasBanner('GOLEIRO PRONTO!', 'AUTORIZADO O CHUTE', 1400);
+                        } else if (data.lastAction.type === 'goal') {
+                            sfx.playGoal();
+                            const scorerName = data.lastAction.scorer === 'p1' ? game.p1Meta.name : game.p2Meta.name;
+                            showCanvasBanner('GOOOOOOL!', `${scorerName.toUpperCase()} MARCOU!`, 2100);
+                            if (data.field) {
+                                const parsed = JSON.parse(data.field);
+                                game.buttons = parsed.buttons;
+                                game.gks = parsed.gks;
+                                game.ball = parsed.ball;
+                                game.isMoving = false;
+                            }
                         } else if (data.lastAction.type === 'sync_state' && data.field) {
                             const parsed = JSON.parse(data.field);
                             game.buttons = parsed.buttons;
@@ -1465,7 +1622,6 @@
 
             if (game.pedirGolState === 'moving_gk') {
                 if (!isMyTurn) {
-                    // I am defending! I must move my GK
                     turnBanner.className = 'mt-1.5 flex items-center gap-2 text-xs font-bold px-3 py-0.5 rounded-full bg-amber-500/30 text-amber-200 border border-amber-400';
                     turnText.textContent = 'DEFENDA! Mova seu goleiro';
                     gkHint.classList.remove('hidden');
@@ -1501,14 +1657,24 @@
         }
 
         // =========================================================================
-        // 10. MATCH CLOCK & SHOT CLOCK TIMERS
+        // 10. MATCH CLOCK & SHOT CLOCK TIMERS (HOST AUTHORITATIVE)
         // =========================================================================
         setInterval(() => {
             if (!game.active || game.matchFinished) return;
 
-            // Half countdown
-            if (game.halfSecondsLeft > 0) {
+            const isClockAuthority = game.mode === 'cpu' || game.mySide === 'p1';
+
+            if (isClockAuthority && game.halfSecondsLeft > 0) {
                 game.halfSecondsLeft--;
+
+                // Sync clock every 10 seconds in online matches
+                if (game.mode === 'online' && game.halfSecondsLeft % 10 === 0 && game.halfSecondsLeft > 0) {
+                    updateDoc(matchDocRef(game.matchId), {
+                        half: game.half,
+                        halfSecondsLeft: game.halfSecondsLeft
+                    }).catch(() => {});
+                }
+
                 if (game.halfSecondsLeft === 0) {
                     if (game.half === 1) {
                         game.half = 2;
@@ -1521,10 +1687,24 @@
                         game.ball = fresh.ball;
                         game.turn = 'p2';
                         game.touchesUsed = 0;
+                        game.pedirGolState = 'none';
+
+                        if (game.mode === 'online') {
+                            const actionId = `${Date.now()}_${Math.random()}`;
+                            game.lastProcessedActionId = actionId;
+                            updateDoc(matchDocRef(game.matchId), {
+                                half: 2,
+                                halfSecondsLeft: 180,
+                                turn: 'p2',
+                                touchesUsed: 0,
+                                pedirGolState: 'none',
+                                field: JSON.stringify({ buttons: game.buttons, gks: game.gks, ball: game.ball }),
+                                lastAction: { id: actionId, by: game.mySide, type: 'sync_state' }
+                            }).catch(() => {});
+                        }
                     } else {
-                        // Full time!
                         const winner = game.score.p1 > game.score.p2 ? 'p1' : (game.score.p2 > game.score.p1 ? 'p2' : 'draw');
-                        if (game.mode === 'online' && game.mySide === 'p1') {
+                        if (game.mode === 'online') {
                             updateDoc(matchDocRef(game.matchId), { status: 'finished', winner }).catch(() => {});
                         }
                         concludeMatch(winner);
@@ -1532,7 +1712,6 @@
                 }
             }
 
-            // Shot clock countdown when stationary
             if (!game.isMoving && game.pedirGolState !== 'moving_gk') {
                 game.shotClock--;
                 if (game.shotClock <= 0) {
@@ -1548,7 +1727,7 @@
         }, 1000);
 
         // =========================================================================
-        // 11. TACTICAL BUTTON ACTIONS (PEDIR GOL, CONFIRMAR GOLEIRO, PASSAR VEZ)
+        // 11. TACTICAL BUTTON ACTIONS
         // =========================================================================
         document.getElementById('btn-pedir-gol').onclick = async () => {
             if (game.turn !== game.mySide || game.isMoving || game.pedirGolState !== 'none') return;
@@ -1559,11 +1738,10 @@
             if (game.mode === 'cpu') {
                 showCanvasBanner('PEDIU GOL!', 'CPU POSICIONANDO GOLEIRO...', 1200);
                 setTimeout(() => {
-                    // CPU moves its goalkeeper towards ball line
                     const targetY = Math.max(GOAL_T + GK_H / 2, Math.min(GOAL_B - GK_H / 2, game.ball.y));
                     game.gks.p2.y = targetY;
                     game.pedirGolState = 'ready_to_shoot';
-                    showCanvasBanner('GOLEIRO PRONTO!', 'DISFARE O CHUTE AO GOL!', 1200);
+                    showCanvasBanner('GOLEIRO PRONTO!', 'DISPARE O CHUTE AO GOL!', 1200);
                     updateMatchHUD();
                 }, 1100);
             } else if (game.mode === 'online') {
@@ -1606,6 +1784,7 @@
                     turn: game.turn,
                     touchesUsed: 0,
                     pedirGolState: 'none',
+                    gks: game.gks,
                     field: JSON.stringify({ buttons: game.buttons, gks: game.gks, ball: game.ball }),
                     lastAction: { id: actionId, by: game.mySide, type: 'sync_state' }
                 }).catch(() => {});
@@ -1629,7 +1808,7 @@
             showModal({
                 title: 'Abandonar Partida?',
                 body: game.mode === 'online'
-                    ? 'Se você sair agora, será declarada derrota por W.O. (3x0) e os pontos irão para o adversário.'
+                    ? 'Se você sair agora, será declarada derrota por W.O. e os pontos irão para o adversário.'
                     : 'Deseja encerrar o treino e voltar ao lobby?',
                 iconHtml: '<i class="fa-solid fa-door-open text-rose-400"></i>',
                 confirmText: 'Sim, Sair',
@@ -1669,8 +1848,7 @@
                 else if (isDraw) ptsEarned = 1;
             }
 
-            // Persist stats to Firestore if logged in with Google & Online match
-            if (isOnline && state.user && state.isGoogleUser) {
+            if (isOnline && state.user && state.isRankedUser && hasValidFirebaseConfig) {
                 try {
                     const pRef = userDocRef(state.user.uid);
                     const snap = await getDoc(pRef);
@@ -1718,14 +1896,13 @@
         }
 
         // =========================================================================
-        // 13. CPU ARTIFICIAL INTELLIGENCE (SMART FLICK)
+        // 13. CPU ARTIFICIAL INTELLIGENCE
         // =========================================================================
         function triggerCpuTurn() {
             if (!game.active || game.mode !== 'cpu' || game.turn !== 'p2' || game.matchFinished) return;
             setTimeout(() => {
                 if (!game.active || game.turn !== 'p2' || game.isMoving) return;
 
-                // Find CPU button closest to ball
                 let bestBtn = null;
                 let bestDist = Infinity;
                 game.buttons.forEach(b => {
@@ -1740,12 +1917,10 @@
 
                 if (!bestBtn) return;
 
-                // Aim slightly past the ball towards P1 goal (PITCH_L, FIELD_H/2)
                 const goalTargetX = PITCH_L;
                 const goalTargetY = FIELD_H / 2 + (Math.random() * 110 - 55);
                 const ballToGoalAngle = Math.atan2(goalTargetY - game.ball.y, goalTargetX - game.ball.x);
 
-                // Ideal contact point behind ball
                 const contactX = game.ball.x - Math.cos(ballToGoalAngle) * (BALL_R + BUTTON_R * 0.7);
                 const contactY = game.ball.y - Math.sin(ballToGoalAngle) * (BALL_R + BUTTON_R * 0.7);
 
@@ -1755,6 +1930,7 @@
                 bestBtn.vx = Math.cos(shootAngle) * power;
                 bestBtn.vy = Math.sin(shootAngle) * power;
                 game.isMoving = true;
+                ballTouchedThisShot = false;
                 game.firstTouchTeam = 'p2';
                 game.firstTouchWasOpponent = false;
                 sfx.playFlick();
@@ -1762,7 +1938,7 @@
         }
 
         // =========================================================================
-        // 14. MOUSE & TOUCH INPUT HANDLING (SLINGSHOT & GK DRAG)
+        // 14. MOUSE & TOUCH INPUT HANDLING
         // =========================================================================
         function getCanvasCoords(e) {
             const rect = canvas.getBoundingClientRect();
@@ -1781,7 +1957,6 @@
             sfx.init();
             const pt = getCanvasCoords(e);
 
-            // Case 1: Defending a "Pedir Gol" -> Dragging Goalkeeper
             if (game.pedirGolState === 'moving_gk' && game.turn !== game.mySide) {
                 const myGk = game.gks[game.mySide];
                 if (Math.abs(pt.x - myGk.x) < 48 && Math.abs(pt.y - myGk.y) < 65) {
@@ -1790,7 +1965,6 @@
                 return;
             }
 
-            // Case 2: My turn to flick a button
             if (game.turn !== game.mySide || game.pedirGolState === 'moving_gk') return;
 
             let closestIdx = -1;
@@ -1817,7 +1991,6 @@
                 e.preventDefault();
                 const pt = getCanvasCoords(e);
                 const myGk = game.gks[game.mySide];
-                // Restrict goalkeeper inside penalty box
                 const minY = GOAL_T + GK_H / 2 - 15;
                 const maxY = GOAL_B - GK_H / 2 + 15;
                 myGk.y = Math.max(minY, Math.min(maxY, pt.y));
@@ -1850,7 +2023,7 @@
             const dy = btn.y - game.dragCurrent.y;
             const dist = Math.hypot(dx, dy);
 
-            if (dist < 10) return; // Cancel tiny accidental tap
+            if (dist < 10) return;
 
             const clampedDist = Math.min(dist, MAX_DRAG);
             const power = (clampedDist / MAX_DRAG) * MAX_POWER;
@@ -1862,11 +2035,11 @@
             btn.vx = vx;
             btn.vy = vy;
             game.isMoving = true;
+            ballTouchedThisShot = false;
             game.firstTouchTeam = btn.team;
             game.firstTouchWasOpponent = false;
             sfx.playFlick();
 
-            // Sync flick to Firestore if online
             if (game.mode === 'online') {
                 const actionId = `${Date.now()}_${Math.random()}`;
                 game.lastProcessedActionId = actionId;
@@ -1894,16 +2067,13 @@
         window.addEventListener('touchend', onPointerUp);
 
         // =========================================================================
-        // 15. PHYSICS SIMULATION LOOP (COLLISIONS, FOULS, SET PIECES & GOALS)
+        // 15. PHYSICS SIMULATION LOOP
         // =========================================================================
-        let ballTouchedThisShot = false;
-
         function stepPhysics() {
             if (!game.active || !game.isMoving) return;
 
             let anyMoving = false;
 
-            // 1. Move Buttons & Apply Friction
             for (const b of game.buttons) {
                 if (Math.abs(b.vx) > 0.05 || Math.abs(b.vy) > 0.05) {
                     b.x += b.vx;
@@ -1912,7 +2082,6 @@
                     b.vy *= FRICTION;
                     anyMoving = true;
 
-                    // Keep buttons inside outer table perimeter
                     if (b.x - BUTTON_R < 15) { b.x = 15 + BUTTON_R; b.vx *= -0.6; }
                     if (b.x + BUTTON_R > FIELD_W - 15) { b.x = FIELD_W - 15 - BUTTON_R; b.vx *= -0.6; }
                     if (b.y - BUTTON_R < 15) { b.y = 15 + BUTTON_R; b.vy *= -0.6; }
@@ -1923,7 +2092,6 @@
                 }
             }
 
-            // 2. Move Ball & Apply Friction
             const ball = game.ball;
             if (Math.abs(ball.vx) > 0.05 || Math.abs(ball.vy) > 0.05) {
                 ball.x += ball.vx;
@@ -1936,7 +2104,6 @@
                 ball.vy = 0;
             }
 
-            // 3. Button-to-Button Collisions (Elastic + Foul Detection!)
             for (let i = 0; i < game.buttons.length; i++) {
                 for (let j = i + 1; j < game.buttons.length; j++) {
                     const b1 = game.buttons[i];
@@ -1947,7 +2114,6 @@
                     const minDist = BUTTON_R * 2;
 
                     if (dist < minDist && dist > 0) {
-                        // Classic Rule: Hitting opponent button BEFORE touching ball = FOUL!
                         if (!ballTouchedThisShot && b1.team !== b2.team) {
                             game.firstTouchWasOpponent = true;
                         }
@@ -1974,7 +2140,6 @@
                 }
             }
 
-            // 4. Button-to-Ball Collisions
             for (const b of game.buttons) {
                 const dx = ball.x - b.x;
                 const dy = ball.y - b.y;
@@ -1994,7 +2159,6 @@
                     const impact = relVx * nx + relVy * ny;
 
                     if (impact > 0) {
-                        // Ball is lighter than acrylic button, so it accelerates briskly
                         ball.vx += nx * impact * 1.48;
                         ball.vy += ny * impact * 1.48;
                         b.vx -= nx * impact * 0.25;
@@ -2004,7 +2168,6 @@
                 }
             }
 
-            // 5. Goalkeeper Rectangular Collisions (AABB vs Circle)
             ['p1', 'p2'].forEach(side => {
                 const gk = game.gks[side];
                 const halfW = gk.w / 2;
@@ -2030,7 +2193,6 @@
                 }
             });
 
-            // 6. Goalposts Collisions
             const posts = [
                 { x: PITCH_L, y: GOAL_T },
                 { x: PITCH_L, y: GOAL_B },
@@ -2055,21 +2217,16 @@
                 }
             }
 
-            // 7. Check Goal Scored!
             if (ball.x + BALL_R < PITCH_L && ball.y > GOAL_T && ball.y < GOAL_B) {
-                // Goal for P2!
                 handleGoalScored('p2');
                 return;
             }
             if (ball.x - BALL_R > PITCH_R && ball.y > GOAL_T && ball.y < GOAL_B) {
-                // Goal for P1!
                 handleGoalScored('p1');
                 return;
             }
 
-            // 8. Check Out of Bounds (Throw-in / Corner / Goal Kick)
             if (ball.y < PITCH_T - BALL_R || ball.y > PITCH_B + BALL_R) {
-                // Lateral (Throw-in)
                 ball.vx = 0;
                 ball.vy = 0;
                 ball.y = ball.y < PITCH_T ? PITCH_T + 12 : PITCH_B - 12;
@@ -2081,17 +2238,14 @@
             }
 
             if (ball.x < PITCH_L - BALL_R && (ball.y <= GOAL_T || ball.y >= GOAL_B)) {
-                // Left endline: Goal kick for P1 or Corner for P2
                 ball.vx = 0;
                 ball.vy = 0;
                 if (game.turn === 'p1') {
-                    // Corner for P2
                     ball.x = PITCH_L + 14;
                     ball.y = ball.y < FIELD_H / 2 ? PITCH_T + 14 : PITCH_B - 14;
                     sfx.playWhistle(false);
                     showCanvasBanner('ESCANTEIO!', 'COBRANÇA DE CANTO', 1300);
                 } else {
-                    // Goal kick for P1
                     ball.x = PITCH_L + 65;
                     ball.y = FIELD_H / 2;
                     sfx.playWhistle(false);
@@ -2102,7 +2256,6 @@
             }
 
             if (ball.x > PITCH_R + BALL_R && (ball.y <= GOAL_T || ball.y >= GOAL_B)) {
-                // Right endline: Goal kick for P2 or Corner for P1
                 ball.vx = 0;
                 ball.vy = 0;
                 if (game.turn === 'p2') {
@@ -2120,13 +2273,13 @@
                 return;
             }
 
-            // 9. When all pieces stop moving -> Evaluate turn & fouls
             if (!anyMoving) {
                 finishShotCycle(false);
             }
         }
 
         function handleGoalScored(scoringSide) {
+            const shooterSide = game.turn;
             game.isMoving = false;
             ballTouchedThisShot = false;
             game.score[scoringSide]++;
@@ -2137,14 +2290,17 @@
 
             setTimeout(async () => {
                 resetPositionsAfterGoal(scoringSide);
-                if (game.mode === 'online' && game.mySide === game.turn) {
+                if (game.mode === 'online' && game.mySide === shooterSide) {
+                    const actionId = `${Date.now()}_${Math.random()}`;
+                    game.lastProcessedActionId = actionId;
                     await updateDoc(matchDocRef(game.matchId), {
                         score: game.score,
                         turn: game.turn,
                         touchesUsed: 0,
                         pedirGolState: 'none',
+                        gks: game.gks,
                         field: JSON.stringify({ buttons: game.buttons, gks: game.gks, ball: game.ball }),
-                        lastAction: null
+                        lastAction: { id: actionId, by: game.mySide, type: 'goal', scorer: scoringSide }
                     }).catch(() => {});
                 } else if (game.mode === 'cpu' && game.turn === 'p2') {
                     triggerCpuTurn();
@@ -2153,6 +2309,7 @@
         }
 
         async function finishShotCycle(forcedTurnover) {
+            const shooterSide = game.turn;
             game.isMoving = false;
             const wasFoul = game.firstTouchWasOpponent;
             ballTouchedThisShot = false;
@@ -2164,7 +2321,6 @@
                 forcedTurnover = true;
             }
 
-            // If Pedir Gol shot was taken, turn always passes after shot
             if (game.pedirGolState === 'ready_to_shoot') {
                 game.pedirGolState = 'none';
                 forcedTurnover = true;
@@ -2180,14 +2336,14 @@
 
             updateMatchHUD();
 
-            // Sync authoritative settled board state in online matches
-            if (game.mode === 'online') {
+            if (game.mode === 'online' && game.mySide === shooterSide) {
                 const actionId = `${Date.now()}_${Math.random()}`;
                 game.lastProcessedActionId = actionId;
                 await updateDoc(matchDocRef(game.matchId), {
                     turn: game.turn,
                     touchesUsed: game.touchesUsed,
                     pedirGolState: game.pedirGolState,
+                    gks: game.gks,
                     field: JSON.stringify({ buttons: game.buttons, gks: game.gks, ball: game.ball }),
                     lastAction: { id: actionId, by: game.mySide, type: 'sync_state' }
                 }).catch(() => {});
@@ -2210,11 +2366,9 @@
         window.addEventListener('resize', resizeCanvas);
 
         function drawPitch() {
-            // Wooden / Table Border Surround
             ctx.fillStyle = '#0f291e';
             ctx.fillRect(0, 0, FIELD_W, FIELD_H);
 
-            // Alternating Grass Stripes
             const stripeCount = 12;
             const stripeW = PITCH_W / stripeCount;
             for (let i = 0; i < stripeCount; i++) {
@@ -2222,14 +2376,10 @@
                 ctx.fillRect(PITCH_L + i * stripeW, PITCH_T, stripeW, PITCH_H);
             }
 
-            // Crisp White Pitch Markings
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
             ctx.lineWidth = 3;
-
-            // Outer Touchlines & Endlines
             ctx.strokeRect(PITCH_L, PITCH_T, PITCH_W, PITCH_H);
 
-            // Halfway Line & Center Circle
             const midX = FIELD_W / 2;
             const midY = FIELD_H / 2;
             ctx.beginPath();
@@ -2246,7 +2396,6 @@
             ctx.arc(midX, midY, 5, 0, Math.PI * 2);
             ctx.fill();
 
-            // Left & Right Penalty Areas
             const penW = 165;
             const penH = 380;
             const sixW = 62;
@@ -2254,11 +2403,9 @@
 
             ctx.strokeRect(PITCH_L, midY - penH / 2, penW, penH);
             ctx.strokeRect(PITCH_L, midY - sixH / 2, sixW, sixH);
-
             ctx.strokeRect(PITCH_R - penW, midY - penH / 2, penW, penH);
             ctx.strokeRect(PITCH_R - sixW, midY - sixH / 2, sixW, sixH);
 
-            // Penalty Spots & Arcs
             ctx.beginPath();
             ctx.arc(PITCH_L + 115, midY, 4, 0, Math.PI * 2);
             ctx.arc(PITCH_R - 115, midY, 4, 0, Math.PI * 2);
@@ -2272,14 +2419,12 @@
             ctx.arc(PITCH_R - 115, midY, 72, Math.PI - 0.78, Math.PI + 0.78);
             ctx.stroke();
 
-            // Corner Arcs
             const cR = 16;
             ctx.beginPath(); ctx.arc(PITCH_L, PITCH_T, cR, 0, Math.PI / 2); ctx.stroke();
             ctx.beginPath(); ctx.arc(PITCH_L, PITCH_B, cR, -Math.PI / 2, 0); ctx.stroke();
             ctx.beginPath(); ctx.arc(PITCH_R, PITCH_T, cR, Math.PI / 2, Math.PI); ctx.stroke();
             ctx.beginPath(); ctx.arc(PITCH_R, PITCH_B, cR, Math.PI, Math.PI * 1.5); ctx.stroke();
 
-            // Goals & Nets (Left & Right)
             drawGoalNet(PITCH_L - GOAL_DEPTH, GOAL_T, GOAL_DEPTH, GOAL_H, true);
             drawGoalNet(PITCH_R, GOAL_T, GOAL_DEPTH, GOAL_H, false);
         }
@@ -2289,7 +2434,6 @@
             ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
             ctx.fillRect(x, y, w, h);
 
-            // Net grid lines
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
             ctx.lineWidth = 1;
             for (let gx = x; gx <= x + w; gx += 8) {
@@ -2299,12 +2443,10 @@
                 ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x + w, gy); ctx.stroke();
             }
 
-            // Metal Frame
             ctx.strokeStyle = '#f8fafc';
             ctx.lineWidth = 4;
             ctx.strokeRect(x, y, w, h);
 
-            // Goalposts
             ctx.fillStyle = '#ffffff';
             const postX = isLeft ? x + w : x;
             ctx.beginPath(); ctx.arc(postX, y, 6, 0, Math.PI * 2); ctx.fill();
@@ -2316,13 +2458,11 @@
             ctx.save();
             ctx.translate(gk.x, gk.y);
 
-            // Drop shadow
             ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
             ctx.beginPath();
             ctx.roundRect(-gk.w / 2 + 3, -gk.h / 2 + 5, gk.w, gk.h, 5);
             ctx.fill();
 
-            // Acrylic Rectangular Body
             ctx.fillStyle = meta.color;
             ctx.beginPath();
             ctx.roundRect(-gk.w / 2, -gk.h / 2, gk.w, gk.h, 5);
@@ -2332,7 +2472,6 @@
             ctx.strokeStyle = isHighlighted ? '#fbbf24' : '#ffffff';
             ctx.stroke();
 
-            // Number "1"
             ctx.fillStyle = '#ffffff';
             ctx.font = '800 12px Inter';
             ctx.textAlign = 'center';
@@ -2345,7 +2484,6 @@
             ctx.save();
             ctx.translate(btn.x, btn.y);
 
-            // Active turn subtle ring
             if (isActiveTurn && !game.isMoving) {
                 ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
                 ctx.lineWidth = 2;
@@ -2354,13 +2492,11 @@
                 ctx.stroke();
             }
 
-            // Drop Shadow
             ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
             ctx.beginPath();
             ctx.arc(2, 4, BUTTON_R, 0, Math.PI * 2);
             ctx.fill();
 
-            // Outer Beveled Acrylic Rim
             ctx.fillStyle = meta.color;
             ctx.beginPath();
             ctx.arc(0, 0, BUTTON_R, 0, Math.PI * 2);
@@ -2370,14 +2506,12 @@
             ctx.strokeStyle = '#ffffff';
             ctx.stroke();
 
-            // Inner Crest Ring
             ctx.strokeStyle = meta.accent || 'rgba(255,255,255,0.6)';
             ctx.lineWidth = 1.5;
             ctx.beginPath();
             ctx.arc(0, 0, BUTTON_R - 5, 0, Math.PI * 2);
             ctx.stroke();
 
-            // Jersey Number
             ctx.fillStyle = '#ffffff';
             ctx.font = '900 12px Inter';
             ctx.textAlign = 'center';
@@ -2392,13 +2526,11 @@
             ctx.save();
             ctx.translate(x, y);
 
-            // Shadow
             ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
             ctx.beginPath();
             ctx.arc(2, 3, BALL_R, 0, Math.PI * 2);
             ctx.fill();
 
-            // White Sphere
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
             ctx.arc(0, 0, BALL_R, 0, Math.PI * 2);
@@ -2408,7 +2540,6 @@
             ctx.strokeStyle = '#0f172a';
             ctx.stroke();
 
-            // Classic Pentagon Center
             ctx.fillStyle = '#0f172a';
             ctx.beginPath();
             ctx.arc(0, 0, 4, 0, Math.PI * 2);
@@ -2433,11 +2564,9 @@
             const targetX = btn.x + Math.cos(angle) * aimLen;
             const targetY = btn.y + Math.sin(angle) * aimLen;
 
-            // Color shifts from green -> amber -> red based on power
             const aimColor = ratio < 0.45 ? '#34d399' : (ratio < 0.8 ? '#fbbf24' : '#f43f5e');
 
             ctx.save();
-            // Pull-back tension line
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
             ctx.lineWidth = 2;
             ctx.beginPath();
@@ -2445,7 +2574,6 @@
             ctx.lineTo(btn.x - Math.cos(angle) * clampedDist, btn.y - Math.sin(angle) * clampedDist);
             ctx.stroke();
 
-            // Forward trajectory guide
             ctx.strokeStyle = aimColor;
             ctx.lineWidth = 4;
             ctx.setLineDash([8, 6]);
@@ -2454,14 +2582,12 @@
             ctx.lineTo(targetX, targetY);
             ctx.stroke();
 
-            // Arrowhead
             ctx.setLineDash([]);
             ctx.fillStyle = aimColor;
             ctx.beginPath();
             ctx.arc(targetX, targetY, 6, 0, Math.PI * 2);
             ctx.fill();
 
-            // Power percentage label
             ctx.fillStyle = '#0f172a';
             ctx.beginPath();
             ctx.roundRect(btn.x - 24, btn.y - 42, 48, 20, 6);
@@ -2500,6 +2626,29 @@
         window.onload = async function () {
             resizeCanvas();
             requestAnimationFrame(gameLoop);
+
+            if (!hasValidFirebaseConfig) {
+                const savedName = localStorage.getItem('botao_arena_player_name');
+                if (savedName) {
+                    state.user = { uid: 'local_user', displayName: savedName, providerData: [] };
+                    await syncUserProfile(state.user);
+                } else {
+                    renderProfileUI();
+                }
+                renderLeaderboard();
+                return;
+            }
+
+            try {
+                // Handle redirect login return (Mobile / WebView fallback)
+                const redirectRes = await getRedirectResult(auth);
+                if (redirectRes && redirectRes.user) {
+                    localStorage.removeItem('botao_arena_player_name');
+                    showToast(`Conectado com Google: ${redirectRes.user.displayName}!`, 'success');
+                }
+            } catch (redirErr) {
+                console.warn("Redirect auth check:", redirErr);
+            }
 
             try {
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
