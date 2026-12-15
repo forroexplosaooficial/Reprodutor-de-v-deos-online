@@ -101,11 +101,15 @@
                 <span id="season-countdown" class="font-mono font-bold text-amber-300">--d --h --m</span>
             </div>
 
-            <!-- Auth Profile / Login Button -->
-            <div id="header-auth-area" class="flex items-center gap-3">
-                <button id="btn-google-login" class="flex items-center gap-2 bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-md transition active:scale-95">
-                    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-4 h-4">
-                    <span>Entrar com Google</span>
+            <!-- Auth Profile / Login Buttons -->
+            <div id="header-auth-area" class="flex items-center gap-2">
+                <button id="btn-facebook-login" class="flex items-center gap-2 bg-[#1877F2] hover:bg-[#166fe5] text-white font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-md transition active:scale-95">
+                    <i class="fa-brands fa-facebook text-base"></i>
+                    <span>Facebook</span>
+                </button>
+                <button id="btn-create-account-top" class="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-md transition active:scale-95">
+                    <i class="fa-solid fa-user-plus"></i>
+                    <span>Criar Conta</span>
                 </button>
             </div>
         </div>
@@ -124,20 +128,26 @@
                 <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl relative overflow-hidden">
                     <div class="absolute -right-10 -top-10 w-40 h-40 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
 
-                    <div id="profile-logged-out" class="flex flex-col sm:flex-row items-center justify-between gap-4">
-                        <div class="flex items-center gap-4 text-center sm:text-left">
-                            <div class="w-16 h-16 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl text-slate-400 shrink-0">
-                                <i class="fa-solid fa-user-astronaut"></i>
+                    <div id="profile-logged-out" class="flex flex-col gap-4">
+                        <div class="flex items-center gap-4 text-left">
+                            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl text-emerald-400 shrink-0">
+                                <i class="fa-solid fa-shield-halved"></i>
                             </div>
                             <div>
-                                <h2 class="text-lg font-extrabold text-white">Entre com sua Conta Google</h2>
-                                <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Dispute partidas online, acumule pontos semanais e conquiste troféus exclusivos!</p>
+                                <h2 class="text-lg font-extrabold text-white">Entre na Liga Oficial</h2>
+                                <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Crie sua conta de técnico ou entre com o Facebook para disputar partidas online, acumular pontos semanais e ganhar troféus!</p>
                             </div>
                         </div>
-                        <button id="btn-google-login-card" class="w-full sm:w-auto flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm px-5 py-3 rounded-xl shadow-lg transition active:scale-95 shrink-0">
-                            <i class="fa-brands fa-google"></i>
-                            <span>Conectar Agora</span>
-                        </button>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <button id="btn-create-account-card" class="flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm px-5 py-3 rounded-xl shadow-lg transition active:scale-95">
+                                <i class="fa-solid fa-user-plus"></i>
+                                <span>Criar Conta da Liga</span>
+                            </button>
+                            <button id="btn-facebook-login-card" class="flex items-center justify-center gap-2 bg-[#1877F2] hover:bg-[#166fe5] text-white font-extrabold text-sm px-5 py-3 rounded-xl shadow-lg transition active:scale-95">
+                                <i class="fa-brands fa-facebook text-base"></i>
+                                <span>Entrar com Facebook</span>
+                            </button>
+                        </div>
                     </div>
 
                     <div id="profile-logged-in" class="hidden">
@@ -412,7 +422,7 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import {
             getAuth,
-            GoogleAuthProvider,
+            FacebookAuthProvider,
             signInWithPopup,
             signInWithRedirect,
             getRedirectResult,
@@ -624,7 +634,10 @@
                 const cancelBtn = document.createElement('button');
                 cancelBtn.className = 'px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm transition';
                 cancelBtn.textContent = cancelText;
-                cancelBtn.onclick = () => modal.classList.add('hidden');
+                cancelBtn.onclick = () => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                };
                 actions.appendChild(cancelBtn);
             }
 
@@ -633,6 +646,7 @@
             confirmBtn.textContent = confirmText;
             confirmBtn.onclick = () => {
                 modal.classList.add('hidden');
+                modal.classList.remove('flex');
                 if (onConfirm) onConfirm();
             };
             actions.appendChild(confirmBtn);
@@ -730,7 +744,7 @@
         }
 
         // =========================================================================
-        // 5. GLOBAL STATE & PLAYER PROFILE MANAGEMENT (FIXED GOOGLE AUTH)
+        // 5. GLOBAL STATE & PLAYER PROFILE MANAGEMENT (ACCOUNT CREATION + FACEBOOK)
         // =========================================================================
         const state = {
             user: null,
@@ -763,9 +777,9 @@
         async function syncUserProfile(user) {
             if (!user) return;
             const currentWeek = getISOWeekId();
-            const isGoogle = Boolean(user.providerData && user.providerData.some(p => p.providerId === 'google.com'));
+            const isFacebook = Boolean(user.providerData && user.providerData.some(p => p.providerId === 'facebook.com'));
             const localOverrideName = localStorage.getItem('botao_arena_player_name');
-            const isRanked = isGoogle || Boolean(localOverrideName);
+            const isRanked = isFacebook || Boolean(localOverrideName);
 
             state.isRankedUser = isRanked;
 
@@ -779,13 +793,13 @@
             const defaultPhoto = user.photoURL || `https://placehold.co/80x80/1e293b/34d399?text=${encodeURIComponent(defaultName.slice(0, 2).toUpperCase())}`;
 
             if (!hasValidFirebaseConfig) {
-                // Offline/Standalone fallback profile
                 const savedLocal = JSON.parse(localStorage.getItem('botao_arena_local_profile') || 'null');
-                state.profile = savedLocal || {
+                const prof = savedLocal || {
                     uid: user.uid,
                     name: defaultName,
                     photo: defaultPhoto,
-                    isGoogle: isGoogle,
+                    isRanked: true,
+                    authType: isFacebook ? 'facebook' : 'account',
                     currentWeekId: currentWeek,
                     weeklyPoints: 0,
                     totalPoints: 0,
@@ -799,7 +813,16 @@
                     teamColor: state.selectedColor,
                     teamAccent: state.selectedAccent
                 };
+                if (prof.currentWeekId !== currentWeek) {
+                    prof.weeklyPoints = 0;
+                    prof.currentWeekId = currentWeek;
+                }
+                localStorage.setItem('botao_arena_local_profile', JSON.stringify(prof));
+                state.profile = prof;
+                state.allPlayers = [{ ...prof, id: prof.uid, effectiveWeeklyPoints: prof.weeklyPoints || 0 }];
+                updateTeamColorButtonsUI();
                 renderProfileUI();
+                renderLeaderboard();
                 return;
             }
 
@@ -812,8 +835,8 @@
                         uid: user.uid,
                         name: defaultName,
                         photo: defaultPhoto,
-                        isGoogle: true,
-                        authType: isGoogle ? 'google' : 'league_id',
+                        isRanked: true,
+                        authType: isFacebook ? 'facebook' : 'account',
                         currentWeekId: currentWeek,
                         weeklyPoints: 0,
                         totalPoints: 0,
@@ -833,7 +856,7 @@
                 } else {
                     const data = snap.data();
                     let weeklyPoints = data.weeklyPoints || 0;
-                    const resolvedName = user.displayName || data.name || defaultName;
+                    const resolvedName = user.displayName || localOverrideName || data.name || defaultName;
                     const resolvedPhoto = user.photoURL || data.photo || defaultPhoto;
 
                     if (data.currentWeekId !== currentWeek) {
@@ -841,14 +864,16 @@
                         await updateDoc(pRef, {
                             weeklyPoints: 0,
                             currentWeekId: currentWeek,
-                            isGoogle: true,
+                            isRanked: true,
+                            authType: isFacebook ? 'facebook' : (data.authType || 'account'),
                             name: resolvedName,
                             photo: resolvedPhoto,
                             lastSeen: Date.now()
                         });
                     } else {
                         await updateDoc(pRef, {
-                            isGoogle: true,
+                            isRanked: true,
+                            authType: isFacebook ? 'facebook' : (data.authType || 'account'),
                             name: resolvedName,
                             photo: resolvedPhoto,
                             lastSeen: Date.now()
@@ -881,9 +906,9 @@
                 document.getElementById('user-name').textContent = state.profile.name;
                 document.getElementById('user-trophies-count').textContent = state.profile.trophies || 0;
 
-                const isGoogle = state.user.providerData && state.user.providerData.some(p => p.providerId === 'google.com');
-                document.getElementById('user-account-badge').innerHTML = isGoogle
-                    ? '● Conta Google Verificada'
+                const isFacebook = state.user.providerData && state.user.providerData.some(p => p.providerId === 'facebook.com');
+                document.getElementById('user-account-badge').innerHTML = isFacebook
+                    ? '<span class="text-[#60a5fa]"><i class="fa-brands fa-facebook mr-1"></i>Conectado via Facebook</span>'
                     : '● Conta Oficial da Liga';
 
                 document.getElementById('stat-weekly-pts').textContent = state.profile.weeklyPoints || 0;
@@ -907,66 +932,82 @@
                 loggedOutBox.classList.remove('hidden');
                 loggedInBox.classList.add('hidden');
                 headerAuthArea.innerHTML = `
-                    <button id="btn-google-login-top" class="flex items-center gap-2 bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-md transition active:scale-95">
-                        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-4 h-4">
-                        <span>Entrar com Google</span>
+                    <button id="btn-facebook-login-top" class="flex items-center gap-2 bg-[#1877F2] hover:bg-[#166fe5] text-white font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-md transition active:scale-95">
+                        <i class="fa-brands fa-facebook text-base"></i>
+                        <span>Facebook</span>
+                    </button>
+                    <button id="btn-create-account-top-dyn" class="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-md transition active:scale-95">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>Criar Conta</span>
                     </button>
                 `;
-                document.getElementById('btn-google-login-top').onclick = handleGoogleLogin;
+                document.getElementById('btn-facebook-login-top').onclick = handleFacebookLogin;
+                document.getElementById('btn-create-account-top-dyn').onclick = () => openCreateAccountModal();
             }
         }
 
-        // Prompt fallback if Google OAuth is blocked by WebView / unauthorized domain
-        function openNicknameFallbackModal(reasonText) {
+        // Direct League Account Creation Modal
+        function openCreateAccountModal(noticeText = null) {
+            const noticeHtml = noticeText
+                ? `<p class="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 mb-3 text-left"><i class="fa-solid fa-circle-info mr-1"></i> ${noticeText}</p>`
+                : '';
+
             showModal({
-                title: 'Acesso à Liga Oficial',
+                title: 'Criar Conta na Liga',
                 body: `
-                    <p class="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 mb-3 text-left">
-                        <i class="fa-solid fa-circle-info mr-1"></i> ${reasonText}
-                    </p>
-                    <p class="text-xs text-slate-300 mb-3">Digite seu <strong>Nome de Técnico / Time</strong> abaixo para entrar imediatamente no ranking online e disputar o troféu semanal:</p>
-                    <input id="fallback-name-input" type="text" maxlength="22" placeholder="Ex: Forró Explosão FC" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold focus:outline-none focus:border-emerald-500">
+                    ${noticeHtml}
+                    <div class="text-left space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">Nome do Técnico ou Time *</label>
+                            <input id="account-name-input" type="text" maxlength="22" placeholder="Ex: Forró Explosão FC" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">E-mail ou Apelido (Opcional)</label>
+                            <input id="account-email-input" type="text" maxlength="40" placeholder="Ex: tecnico@email.com" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
                 `,
-                iconHtml: '<i class="fa-solid fa-id-badge text-emerald-400"></i>',
-                confirmText: 'Entrar na Liga',
+                iconHtml: '<i class="fa-solid fa-user-plus text-emerald-400"></i>',
+                confirmText: 'Criar Conta e Entrar',
                 cancelText: 'Cancelar',
                 onConfirm: async () => {
-                    const input = document.getElementById('fallback-name-input');
+                    const input = document.getElementById('account-name-input');
                     const chosenName = (input && input.value.trim()) ? input.value.trim() : `Técnico #${Math.floor(1000 + Math.random() * 9000)}`;
                     localStorage.setItem('botao_arena_player_name', chosenName);
-                    if (!auth.currentUser && hasValidFirebaseConfig) {
-                        await signInAnonymously(auth);
-                    } else if (auth.currentUser) {
-                        await syncUserProfile(auth.currentUser);
+
+                    if (hasValidFirebaseConfig) {
+                        if (!auth.currentUser) {
+                            await signInAnonymously(auth);
+                        } else {
+                            await syncUserProfile(auth.currentUser);
+                        }
                     } else {
-                        // Pure offline mode
                         const pseudoUser = { uid: 'local_' + Date.now(), displayName: chosenName, providerData: [] };
                         state.user = pseudoUser;
                         await syncUserProfile(pseudoUser);
                     }
-                    showToast(`Bem-vindo à Liga, ${chosenName}!`, 'success');
+                    showToast(`Conta criada! Bem-vindo à Liga, ${chosenName}!`, 'success');
                 }
             });
         }
 
-        async function handleGoogleLogin() {
+        // Facebook Login Flow (Popup + Redirect + Account Creation Fallback)
+        async function handleFacebookLogin() {
             if (!hasValidFirebaseConfig) {
-                openNicknameFallbackModal("Ambiente local detectado sem chaves do Firebase Google OAuth.");
+                openCreateAccountModal("Ambiente local detectado sem chaves do Facebook OAuth. Crie sua conta direta abaixo para jogar:");
                 return;
             }
 
-            const provider = new GoogleAuthProvider();
-            provider.setCustomParameters({ prompt: 'select_account' });
+            const provider = new FacebookAuthProvider();
+            provider.addScope('public_profile');
 
             try {
-                // If currently signed in anonymously, try linking first or direct popup
                 let res;
                 if (auth.currentUser && auth.currentUser.isAnonymous) {
                     try {
                         res = await linkWithPopup(auth.currentUser, provider);
                     } catch (linkErr) {
-                        // If Google account already exists in Firebase, sign in directly with it
-                        if (linkErr.code === 'auth/credential-already-in-use' || linkErr.code === 'auth/email-already-in-use') {
+                        if (linkErr.code === 'auth/credential-already-in-use' || linkErr.code === 'auth/account-exists-with-different-credential') {
                             res = await signInWithPopup(auth, provider);
                         } else {
                             throw linkErr;
@@ -979,27 +1020,26 @@
                 if (res && res.user) {
                     localStorage.removeItem('botao_arena_player_name');
                     await syncUserProfile(res.user);
-                    showToast(`Conectado com Google: ${res.user.displayName}!`, 'success');
+                    showToast(`Conectado com Facebook: ${res.user.displayName}!`, 'success');
                 }
             } catch (err) {
-                console.error("Erro detalhado login Google:", err.code, err.message);
+                console.error("Erro login Facebook:", err.code, err.message);
 
                 if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
-                    // Fallback to redirect flow (ideal for mobile browsers & WebViews)
                     try {
-                        showToast("Redirecionando para autenticação Google...", 'info');
+                        showToast("Redirecionando para autenticação Facebook...", 'info');
                         await signInWithRedirect(auth, provider);
                     } catch (redirErr) {
-                        openNicknameFallbackModal("O navegador bloqueou a janela do Google.");
+                        openCreateAccountModal("O navegador bloqueou a janela do Facebook. Crie sua conta abaixo:");
                     }
-                } else if (err.code === 'auth/unauthorized-domain') {
-                    openNicknameFallbackModal(`O domínio <strong>${window.location.hostname}</strong> ainda não foi autorizado no painel do Firebase Authentication.`);
                 } else if (err.code === 'auth/operation-not-allowed') {
-                    openNicknameFallbackModal("O provedor de login com Google ainda não foi ativado no Firebase Console deste projeto.");
+                    openCreateAccountModal("O provedor do Facebook ainda não foi ativado no painel do Firebase. Crie sua conta da Liga abaixo:");
+                } else if (err.code === 'auth/unauthorized-domain') {
+                    openCreateAccountModal(`O domínio <strong>${window.location.hostname}</strong> precisa ser autorizado no Firebase. Crie sua conta da Liga abaixo:`);
                 } else if (err.code === 'auth/popup-closed-by-user') {
-                    showToast("Janela de login fechada antes de concluir.", 'warning');
+                    showToast("Janela do Facebook fechada antes de concluir.", 'warning');
                 } else {
-                    openNicknameFallbackModal("Não foi possível concluir o login Google neste navegador/WebView.");
+                    openCreateAccountModal("Não foi possível autenticar via Facebook neste navegador. Crie sua conta da Liga abaixo:");
                 }
             }
         }
@@ -1008,11 +1048,14 @@
             try {
                 if (state.inQueue) await cancelMatchmaking();
                 localStorage.removeItem('botao_arena_player_name');
+                localStorage.removeItem('botao_arena_local_profile');
                 if (hasValidFirebaseConfig) {
                     await signOut(auth);
                     await signInAnonymously(auth);
                 } else {
                     state.user = null;
+                    state.allPlayers = [];
+                    renderLeaderboard();
                 }
                 state.isRankedUser = false;
                 state.profile = null;
@@ -1023,8 +1066,10 @@
             }
         }
 
-        document.getElementById('btn-google-login').onclick = handleGoogleLogin;
-        document.getElementById('btn-google-login-card').onclick = handleGoogleLogin;
+        document.getElementById('btn-facebook-login').onclick = handleFacebookLogin;
+        document.getElementById('btn-facebook-login-card').onclick = handleFacebookLogin;
+        document.getElementById('btn-create-account-top').onclick = () => openCreateAccountModal();
+        document.getElementById('btn-create-account-card').onclick = () => openCreateAccountModal();
 
         // Team Color Picker
         document.querySelectorAll('.team-color-btn').forEach(btn => {
@@ -1032,11 +1077,17 @@
                 state.selectedColor = btn.dataset.color;
                 state.selectedAccent = btn.dataset.accent;
                 updateTeamColorButtonsUI();
-                if (state.user && state.isRankedUser && hasValidFirebaseConfig) {
-                    await updateDoc(userDocRef(state.user.uid), {
-                        teamColor: state.selectedColor,
-                        teamAccent: state.selectedAccent
-                    }).catch(() => {});
+                if (state.user && state.isRankedUser) {
+                    if (hasValidFirebaseConfig) {
+                        await updateDoc(userDocRef(state.user.uid), {
+                            teamColor: state.selectedColor,
+                            teamAccent: state.selectedAccent
+                        }).catch(() => {});
+                    } else if (state.profile) {
+                        state.profile.teamColor = state.selectedColor;
+                        state.profile.teamAccent = state.selectedAccent;
+                        localStorage.setItem('botao_arena_local_profile', JSON.stringify(state.profile));
+                    }
                 }
             };
         });
@@ -1055,7 +1106,7 @@
                 const list = [];
                 snapshot.forEach(docSnap => {
                     const d = docSnap.data();
-                    if (d.isGoogle) {
+                    if (d.isRanked || d.isGoogle) {
                         list.push({
                             id: docSnap.id,
                             ...d,
@@ -1107,7 +1158,7 @@
                 container.innerHTML = `
                     <div class="text-center py-10 text-slate-400 text-xs">
                         <i class="fa-solid fa-users text-2xl mb-2 text-slate-600"></i>
-                        <p>Nenhum jogador ranqueado ainda.<br>Entre com o Google e seja o primeiro campeão!</p>
+                        <p>Nenhum jogador ranqueado ainda.<br>Crie sua conta ou entre com o Facebook para liderar a liga!</p>
                     </div>
                 `;
                 return;
@@ -1181,12 +1232,12 @@
         async function startMatchmaking() {
             if (!state.user || !state.isRankedUser) {
                 showModal({
-                    title: 'Login Obrigatório para Ranqueada',
-                    body: 'Para disputar partidas oficiais online e pontuar no ranking semanal, entre primeiro com sua <strong>Conta do Google</strong>.',
-                    iconHtml: '<i class="fa-brands fa-google text-emerald-400"></i>',
-                    confirmText: 'Entrar com Google',
-                    cancelText: 'Agora não',
-                    onConfirm: handleGoogleLogin
+                    title: 'Conta Necessária para Ranqueada',
+                    body: 'Para disputar partidas oficiais online e pontuar no ranking semanal, <strong>crie sua conta</strong> ou entre com o <strong>Facebook</strong>.',
+                    iconHtml: '<i class="fa-solid fa-user-plus text-emerald-400"></i>',
+                    confirmText: 'Criar Conta Agora',
+                    cancelText: 'Entrar com Facebook',
+                    onConfirm: () => openCreateAccountModal()
                 });
                 return;
             }
@@ -1337,6 +1388,7 @@
         const GK_H = 68;
         const MAX_DRAG = 180;
         const MAX_POWER = 24;
+        const MAX_BALL_SPEED = 28;
         const FRICTION = 0.976;
         const BALL_FRICTION = 0.982;
 
@@ -1667,7 +1719,6 @@
             if (isClockAuthority && game.halfSecondsLeft > 0) {
                 game.halfSecondsLeft--;
 
-                // Sync clock every 10 seconds in online matches
                 if (game.mode === 'online' && game.halfSecondsLeft % 10 === 0 && game.halfSecondsLeft > 0) {
                     updateDoc(matchDocRef(game.matchId), {
                         half: game.half,
@@ -1830,7 +1881,7 @@
         };
 
         // =========================================================================
-        // 12. MATCH CONCLUSION & FIRESTORE RANKING POINTS AWARD
+        // 12. MATCH CONCLUSION & RANKING POINTS AWARD
         // =========================================================================
         async function concludeMatch(winner, forfeitBy = null) {
             if (game.matchFinished) return;
@@ -1848,31 +1899,44 @@
                 else if (isDraw) ptsEarned = 1;
             }
 
-            if (isOnline && state.user && state.isRankedUser && hasValidFirebaseConfig) {
-                try {
-                    const pRef = userDocRef(state.user.uid);
-                    const snap = await getDoc(pRef);
-                    if (snap.exists()) {
-                        const d = snap.data();
-                        const currentWeek = getISOWeekId();
-                        const prevWeekPts = d.currentWeekId === currentWeek ? (d.weeklyPoints || 0) : 0;
+            if (isOnline && state.user && state.isRankedUser) {
+                const currentWeek = getISOWeekId();
+                const myGoals = game.mySide === 'p1' ? game.score.p1 : game.score.p2;
+                const oppGoals = game.mySide === 'p1' ? game.score.p2 : game.score.p1;
 
-                        const myGoals = game.mySide === 'p1' ? game.score.p1 : game.score.p2;
-                        const oppGoals = game.mySide === 'p1' ? game.score.p2 : game.score.p1;
+                if (hasValidFirebaseConfig) {
+                    try {
+                        const pRef = userDocRef(state.user.uid);
+                        const snap = await getDoc(pRef);
+                        if (snap.exists()) {
+                            const d = snap.data();
+                            const prevWeekPts = d.currentWeekId === currentWeek ? (d.weeklyPoints || 0) : 0;
 
-                        await updateDoc(pRef, {
-                            currentWeekId: currentWeek,
-                            weeklyPoints: prevWeekPts + ptsEarned,
-                            totalPoints: (d.totalPoints || 0) + ptsEarned,
-                            wins: (d.wins || 0) + (iWon ? 1 : 0),
-                            draws: (d.draws || 0) + (isDraw ? 1 : 0),
-                            losses: (d.losses || 0) + (!iWon && !isDraw ? 1 : 0),
-                            goalsFor: (d.goalsFor || 0) + myGoals,
-                            goalsAgainst: (d.goalsAgainst || 0) + oppGoals
-                        });
+                            await updateDoc(pRef, {
+                                currentWeekId: currentWeek,
+                                weeklyPoints: prevWeekPts + ptsEarned,
+                                totalPoints: (d.totalPoints || 0) + ptsEarned,
+                                wins: (d.wins || 0) + (iWon ? 1 : 0),
+                                draws: (d.draws || 0) + (isDraw ? 1 : 0),
+                                losses: (d.losses || 0) + (!iWon && !isDraw ? 1 : 0),
+                                goalsFor: (d.goalsFor || 0) + myGoals,
+                                goalsAgainst: (d.goalsAgainst || 0) + oppGoals
+                            });
+                        }
+                    } catch (err) {
+                        console.error("Erro ao salvar pontos da partida:", err);
                     }
-                } catch (err) {
-                    console.error("Erro ao salvar pontos da partida:", err);
+                } else if (state.profile) {
+                    state.profile.currentWeekId = currentWeek;
+                    state.profile.weeklyPoints = (state.profile.weeklyPoints || 0) + ptsEarned;
+                    state.profile.totalPoints = (state.profile.totalPoints || 0) + ptsEarned;
+                    state.profile.wins = (state.profile.wins || 0) + (iWon ? 1 : 0);
+                    state.profile.draws = (state.profile.draws || 0) + (isDraw ? 1 : 0);
+                    state.profile.losses = (state.profile.losses || 0) + (!iWon && !isDraw ? 1 : 0);
+                    state.profile.goalsFor = (state.profile.goalsFor || 0) + myGoals;
+                    state.profile.goalsAgainst = (state.profile.goalsAgainst || 0) + oppGoals;
+                    localStorage.setItem('botao_arena_local_profile', JSON.stringify(state.profile));
+                    renderProfileUI();
                 }
             }
 
@@ -1942,8 +2006,9 @@
         // =========================================================================
         function getCanvasCoords(e) {
             const rect = canvas.getBoundingClientRect();
-            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            const touch = e.touches && e.touches.length > 0 ? e.touches[0] : (e.changedTouches && e.changedTouches.length > 0 ? e.changedTouches[0] : e);
+            const clientX = touch.clientX;
+            const clientY = touch.clientY;
             const scaleX = FIELD_W / rect.width;
             const scaleY = FIELD_H / rect.height;
             return {
@@ -2065,6 +2130,7 @@
         canvas.addEventListener('touchstart', onPointerDown, { passive: false });
         window.addEventListener('touchmove', onPointerMove, { passive: false });
         window.addEventListener('touchend', onPointerUp);
+        window.addEventListener('touchcancel', onPointerUp);
 
         // =========================================================================
         // 15. PHYSICS SIMULATION LOOP
@@ -2093,6 +2159,12 @@
             }
 
             const ball = game.ball;
+            const speed = Math.hypot(ball.vx, ball.vy);
+            if (speed > MAX_BALL_SPEED) {
+                ball.vx = (ball.vx / speed) * MAX_BALL_SPEED;
+                ball.vy = (ball.vy / speed) * MAX_BALL_SPEED;
+            }
+
             if (Math.abs(ball.vx) > 0.05 || Math.abs(ball.vy) > 0.05) {
                 ball.x += ball.vx;
                 ball.y += ball.vy;
@@ -2634,17 +2706,16 @@
                     await syncUserProfile(state.user);
                 } else {
                     renderProfileUI();
+                    renderLeaderboard();
                 }
-                renderLeaderboard();
                 return;
             }
 
             try {
-                // Handle redirect login return (Mobile / WebView fallback)
                 const redirectRes = await getRedirectResult(auth);
                 if (redirectRes && redirectRes.user) {
                     localStorage.removeItem('botao_arena_player_name');
-                    showToast(`Conectado com Google: ${redirectRes.user.displayName}!`, 'success');
+                    showToast(`Conectado com Facebook: ${redirectRes.user.displayName}!`, 'success');
                 }
             } catch (redirErr) {
                 console.warn("Redirect auth check:", redirErr);
